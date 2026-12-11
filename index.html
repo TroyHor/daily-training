@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日训练</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="一个按顺序推进的每日训练页：打开就停在下一天该做的练习，包括算法题、中英文或口头表达、阅读与代码评审、睡前回忆和周六的 AI 协作实战。每一块有材料链接、分步做法和计时器，可以切换标准版和最低版，逐块勾选，填写完成记录，在按周排列的进度图上查看每一天，并一键复制本周记录用于周日复盘。类似训练日志、习惯打卡和学习计划表。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+/* 练习本：纸面、墨绿和一支荧光笔。
+   布局：顶部细进度条常驻；电脑上左栏是按周排列的进度图，右栏是当天的一节训练（时间条 + 步骤）；手机上单列，训练在前。 */
+:root{
+  color-scheme:light;
+  --bg:#f3f5f0; --surface:#ffffff; --ink:#17201b; --mute:#5c6961; --line:#dbe1d9;
+  --pri:#17694c; --pri-ink:#ffffff; --pri-soft:#e2f0e9; --mark:#ffd84a;
+  --warn:#a84a12; --warn-soft:#fbeee1;
+  --display:"Noto Serif SC","Songti SC","SimSun",serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(23,32,27,.05),0 8px 24px -12px rgba(23,32,27,.18);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1311; --surface:#181d1a; --ink:#e8ede8; --mute:#97a59c; --line:#2a332d;
+    --pri:#63cfa1; --pri-ink:#0b1a13; --pri-soft:#1a2e26; --mark:#b8961c;
+    --warn:#f2a56d; --warn-soft:#32241a;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1311; --surface:#181d1a; --ink:#e8ede8; --mute:#97a59c; --line:#2a332d;
+  --pri:#63cfa1; --pri-ink:#0b1a13; --pri-soft:#1a2e26; --mark:#b8961c;
+  --warn:#f2a56d; --warn-soft:#32241a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 var(--body);overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--pri)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:6px}
+h1,h2,h3,p,ol,ul{margin:0}
+ol,ul{padding:0;list-style:none}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* 顶栏 */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1160px;margin:0 auto;padding:10px max(4vw,16px);display:flex;align-items:center;gap:14px}
+.brand{font:900 18px/1 var(--display);letter-spacing:.04em;white-space:nowrap}
+.track{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:var(--pri);transition:width .4s ease}
+.count{font:500 13px/1 var(--mono);color:var(--mute);white-space:nowrap}
+.count b{color:var(--ink);font-weight:700}
+.pill{display:none;align-items:center;gap:6px;font:700 13px/1 var(--mono);padding:7px 10px;border-radius:99px;background:var(--pri);color:var(--pri-ink);border:0;white-space:nowrap}
+.pill.on{display:inline-flex}
+.pill.up{background:var(--mark);color:#17201b}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);white-space:nowrap}
+.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.sync.ok::before{background:var(--pri)}
+.sync.err::before{background:var(--warn)}
+
+/* 骨架 */
+.app{max-width:1160px;margin:0 auto;padding:28px max(4vw,16px) 24px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:40px;align-items:start}
+.main{grid-column:2;grid-row:1;display:grid;gap:22px;max-width:720px}
+.side{grid-column:1;grid-row:1;display:grid;gap:18px;position:sticky;top:64px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.eyebrow{font:500 12px/1.4 var(--mono);letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+h2{font:700 17px/1.4 var(--body)}
+
+/* 当天标题 */
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px}
+.head h1{font:900 clamp(44px,9vw,68px)/1.05 var(--display);letter-spacing:.02em;margin-top:6px;text-wrap:balance}
+.head h1 em{font-style:normal;padding:0 .08em;background:linear-gradient(transparent 58%,var(--mark) 58% 90%,transparent 90%)}
+.lead{color:var(--mute);margin-top:8px;font-size:15px}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:8px 14px;min-height:44px;border-radius:9px;font-size:14px;line-height:1.25;text-align:left;color:var(--mute)}
+.seg button b{display:block;color:var(--ink);font-weight:700}
+.seg button span{font:500 12px var(--mono)}
+.seg button[aria-pressed="true"]{background:var(--pri);color:var(--pri-ink)}
+.seg button[aria-pressed="true"] b{color:var(--pri-ink)}
+
+/* 提示条 */
+.note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;border-radius:12px;font-size:15px}
+.note.warn{background:var(--warn-soft);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
+.note.info{background:var(--pri-soft);border:1px solid color-mix(in srgb,var(--pri) 30%,transparent)}
+.note.warn .btn{border-color:currentColor;color:inherit}
+
+/* 时间条 */
+.tl-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;font-size:14px;color:var(--mute)}
+.tl-top b{color:var(--ink)}
+.tl{display:flex;gap:4px}
+.tl button{border:0;background:none;padding:0;text-align:left;min-height:44px}
+.tl button i{display:block;height:10px;border-radius:4px;background:var(--line);transition:background .25s}
+.tl button.dn i{background:var(--pri)}
+.tl button.op i{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.tl button span{display:block;margin-top:8px;font-size:13px;line-height:1.3;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl button small{display:block;font:500 12px var(--mono);color:var(--mute)}
+.tl button.op span{color:var(--ink);font-weight:700}
+
+/* 步骤 */
+.blocks{display:grid;gap:10px}
+.blk{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);border-radius:16px;border:1px solid transparent;padding:6px 14px 6px 6px}
+.blk.open{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow);padding:14px 18px 18px 10px}
+.blk:not(:last-child)::after{content:"";position:absolute;left:27px;top:52px;bottom:-14px;width:2px;background:var(--line);border-radius:2px}
+.blk.open:not(:last-child)::after{left:31px;top:60px;bottom:14px}
+.blk.dn:not(:last-child)::after{background:var(--pri)}
+.ck{display:grid;place-items:center;width:44px;height:44px;position:relative;cursor:pointer}
+.ck input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ck span{width:28px;height:28px;border-radius:50%;border:2px solid var(--mute);background:var(--bg);display:grid;place-items:center;font:700 13px var(--mono);color:var(--mute);transition:background .2s,border-color .2s,transform .2s}
+.blk.open .ck span{border-color:var(--ink);color:var(--ink);background:var(--surface)}
+.ck input:checked+span{background:var(--pri);border-color:var(--pri);color:transparent}
+.ck input:checked+span::after{content:"";width:12px;height:7px;border-left:2.5px solid var(--pri-ink);border-bottom:2.5px solid var(--pri-ink);transform:translateY(-1.5px) rotate(-45deg);position:absolute}
+.ck input:focus-visible+span{outline:3px solid var(--pri);outline-offset:2px}
+.ck:active span{transform:scale(.9)}
+.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:44px;border:0;background:none;padding:0;text-align:left}
+.bt{font-weight:700;font-size:17px}
+.bm{font:500 13px var(--mono);color:var(--mute);margin-left:auto;white-space:nowrap}
+.chev{width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px 2px;transition:transform .2s}
+.blk.open .chev{transform:rotate(-135deg);margin-bottom:-4px}
+.tag{display:inline-block;font-size:12px;line-height:1.5;padding:1px 9px;border-radius:99px;background:var(--pri-soft);color:var(--pri);font-weight:500;white-space:nowrap}
+.tag.plain{background:none;border:1px solid var(--line);color:var(--mute)}
+.mat{color:var(--mute);font-size:15px;padding-bottom:6px;overflow-wrap:anywhere}
+.blk.open .mat{color:var(--ink);font-size:17px;padding:2px 0 0}
+.blk.dn:not(.open) .bt{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
+.more{display:grid;gap:16px;margin-top:14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:500;font-size:15px;text-decoration:none;transition:transform .12s,background .2s}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:700}
+.btn.big{width:100%;min-height:52px;font-size:17px}
+.btn.quiet{border-color:transparent;background:none;color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding-inline:8px}
+.timer{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:11px;padding:3px 3px 3px 14px;background:var(--bg)}
+.timer .num{font-weight:700;font-size:18px;margin-right:8px}
+.timer.up{background:var(--mark);border-color:var(--mark);color:#17201b}
+.timer button{white-space:nowrap;min-height:38px;padding:6px 12px;border-radius:8px;border:0;background:var(--surface);font-size:14px;font-weight:500}
+.timer button+button{background:none;color:var(--mute)}
+.timer.up button{color:#17201b}
+.steps{display:grid;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:26px minmax(0,1fr);font-size:15px}
+.steps li::before{content:counter(s);font:700 12px/24px var(--mono);color:var(--pri)}
+.steps-h{font-size:13px;color:var(--mute);margin-bottom:-8px}
+
+/* 完成记录 */
+.rec{display:grid;gap:16px}
+.rec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+.rec-h span{font-size:13px;color:var(--mute)}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.f{display:grid;gap:6px}
+.f.wide{grid-column:1/-1}
+.f>label,.f>.lab{font-size:13px;color:var(--mute)}
+input[type=number],textarea{width:100%;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=number]{font-family:var(--mono)}
+textarea{min-height:84px;resize:vertical;line-height:1.6}
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline-offset:0;border-color:var(--pri)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+.fin{display:grid;gap:4px;justify-items:center}
+.stamp{font-size:14px;color:var(--mute)}
+
+/* 进度图 */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{display:grid;gap:2px}
+.stats b{font:700 24px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mute)}
+.map{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
+.map .wd{font-size:12px;color:var(--mute);text-align:center;padding-bottom:2px}
+.map button{aspect-ratio:1;border-radius:9px;border:1px solid var(--line);background:var(--bg);font:500 13px var(--mono);color:var(--mute);padding:0;position:relative;transition:transform .12s}
+.map button:hover{transform:translateY(-1px);border-color:var(--mute)}
+.map button.sun{border-radius:50%}
+.map button.done{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:700}
+.map button.min{background:linear-gradient(135deg,var(--pri) 50%,var(--pri-soft) 50%);border-color:var(--pri);color:var(--ink);font-weight:700}
+.map button.skip{border-style:dashed;color:var(--mute);text-decoration:line-through}
+.map button.cur{background:var(--mark);border-color:var(--mark);color:#17201b;font-weight:700}
+.map button.view{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:var(--bg)}
+.legend .l-done{background:var(--pri);border-color:var(--pri)}
+.legend .l-min{background:linear-gradient(135deg,var(--pri) 50%,var(--pri-soft) 50%);border-color:var(--pri)}
+.legend .l-cur{background:var(--mark);border-color:var(--mark)}
+.legend .l-skip{border-style:dashed;border-color:var(--mute)}
+.legend .l-sun{border-radius:50%}
+.week p{font-size:14px;color:var(--mute);margin:6px 0 12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.7 var(--body);max-height:220px;overflow:auto;margin:12px 0 0}
+
+/* 清单与指南 */
+.below{max-width:1160px;margin:0 auto;padding:8px max(4vw,16px) 72px;display:grid;gap:36px}
+.all summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}
+.all summary::-webkit-details-marker{display:none}
+.all summary::before{content:"";width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .2s}
+.all[open] summary::before{transform:rotate(45deg)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--mute);font-size:12px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.num{white-space:nowrap;color:var(--mute)}
+td button{border:0;background:none;padding:0;color:var(--pri);font-weight:700;text-align:left;white-space:nowrap;min-height:24px}
+tr.cur td{background:color-mix(in srgb,var(--mark) 22%,transparent)}
+.guide{border-top:1px solid var(--line);padding-top:28px}
+.guide h2{font:900 24px/1.3 var(--display);margin-bottom:18px}
+.guide ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 36px;counter-reset:g}
+.guide li{counter-increment:g;display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 4px}
+.guide li::before{content:counter(g,decimal-leading-zero);font:700 13px/26px var(--mono);color:var(--pri);grid-row:1/3}
+.guide h3{font-size:16px;line-height:1.6}
+.guide p{font-size:15px;color:var(--mute)}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:920px){
+  .app{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:20px}
+  .main,.side{grid-column:1;grid-row:auto;max-width:none}
+  .side{position:static}
+  .map{max-width:420px}
+}
+@media (max-width:560px){
+  .sync b{display:none}
+  .brand{font-size:16px}
+  .seg{width:100%}
+  .seg button{flex:1}
+  .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .blk.open{padding:12px 14px 16px 6px}
+  .blk.open:not(:last-child)::after{left:27px}
+  .tl button span{font-size:12px}
+  th.hide,td.hide{display:none}
+  .timer{flex:1 1 100%;justify-content:space-between}
+  .timer .num{margin-right:auto}
+  .acts .btn.pri{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <span class="brand">每日训练</span>
+    <div class="track" aria-hidden="true"><i id="track"></i></div>
+    <span class="count" id="count"></span>
+    <button class="pill" id="pill" type="button" aria-label="回到正在计时的一块"></button>
+    <span class="sync" id="sync"><b>保存在本机</b></span>
+  </div>
+</header>
+
+<div class="app">
+  <main class="main">
+    <div class="head">
+      <div>
+        <p class="eyebrow" id="eyebrow"></p>
+        <h1 id="title"></h1>
+        <p class="lead" id="lead"></p>
+      </div>
+      <div class="seg" role="group" aria-label="今天做哪个版本">
+        <button id="m-std" type="button"><b>标准版</b><span>60 分钟</span></button>
+        <button id="m-min" type="button"><b>最低版</b><span>25 分钟</span></button>
+      </div>
+    </div>
+    <div id="notes" style="display:grid;gap:10px"></div>
+    <div id="tlwrap"></div>
+    <ol class="blocks" id="blocks"></ol>
+    <section class="panel rec" id="rec" aria-label="完成记录"></section>
+  </main>
+
+  <aside class="side">
+    <section class="panel" aria-label="进度">
+      <div class="stats" id="stats"></div>
+      <div class="map" id="map"></div>
+      <div class="legend">
+        <span><i class="l-cur"></i>该做的一天</span><span><i class="l-done"></i>标准版完成</span><span><i class="l-min"></i>最低版完成</span><span><i class="l-skip"></i>跳过</span><span><i class="l-sun"></i>周日复盘</span>
+      </div>
+    </section>
+    <section class="panel week">
+      <h2>周日复盘</h2>
+      <p>把最近 7 天的记录整理成一段文字，复制后粘贴到对话里发给教练。</p>
+      <button class="btn" id="copy" type="button">复制本周记录</button>
+      <pre id="week"></pre>
+    </section>
+    <section class="panel week">
+      <h2>换设备时搬记录</h2>
+      <p>记录保存在这个浏览器里。换手机或电脑时，在旧设备导出，到新设备粘贴导入。</p>
+      <div class="acts"><button class="btn" id="exp" type="button">导出记录</button><button class="btn" id="imp" type="button">导入记录</button></div>
+      <div class="f" id="impbox" hidden style="margin-top:12px"><label for="imptext">把导出的文字粘贴到这里</label><textarea id="imptext" rows="4"></textarea><button class="btn pri" id="impgo" type="button">用它替换本机记录</button></div>
+    </section>
+  </aside>
+</div>
+
+<div class="below">
+  <details class="all">
+    <summary>全部训练清单</summary>
+    <div class="tbl"><table id="all"></table></div>
+  </details>
+  <section class="guide">
+    <h2>怎么用</h2>
+    <ol>
+      <li><h3>打开就做</h3><p>页面自动停在第一天没完成的训练。按顺序做，不按日期。每一块点开看做法，打开材料，做完勾上。</p></li>
+      <li><h3>状态差选最低版</h3><p>最低版只做算法题前两步和 10 分钟表达，做完也算完成。节假日、加班、出差都用最低版。</p></li>
+      <li><h3>填记录再完成</h3><p>在完成记录里填算法思路对不对、用时、字数、先想后问次数，点完成后进入下一天。</p></li>
+      <li><h3>不连续漏两天</h3><p>超过一天没练，页面会提醒。不要补做，直接从下一天继续，当天做最低版把链条接上。</p></li>
+      <li><h3>周日发给教练</h3><p>周日是复盘日。写完复盘，点复制本周记录，粘贴到对话里发出去。</p></li>
+      <li><h3>前三题是诊断</h3><p>前三道算法题都能在 12 分钟内写出 O(n) 思路，就告诉教练，后面整体调难。</p></li>
+    </ol>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const LC='https://leetcode.cn/problems/';
+const HA='https://www.hello-algo.com/';
+const BEA='https://www.anthropic.com/engineering/building-effective-agents';
+const CH='https://huyenchip.com/2024/07/25/genai-platform.html';
+// [date, weekday, algoName, slug, exprKind, exprText, readKind, readText, readUrl, aiWeek]
+const D=[
+['12/11','周五','两数之和','two-sum','zh','最近一次「没有 AI 就做不下去」的经历，当时卡在哪','read','Hello 算法 第 2 章 复杂度分析',HA+'chapter_computational_complexity/'],
+['12/12','周六','存在重复元素','contains-duplicate','en','Describe what you do to someone outside your field','read','Hello 算法 第 6 章 哈希表',HA+'chapter_hashing/',1],
+['12/13','周日'],
+['12/14','周一','有效的字母异位词','valid-anagram','zh','AI 时代程序员最稀缺的能力是什么','review','让 AI 写前三道题的代码，按评审清单逐项检查'],
+['12/15','周二','字母异位词分组','group-anagrams','en','One technology you think is overrated, and why','read','How to Write Usefully','https://paulgraham.com/useful.html'],
+['12/16','周三','前 K 个高频元素','top-k-frequent-elements','oral','2 分钟讲清哈希表为什么查找快','read','Hello 算法 第 4 章 数组与链表（数组部分）',HA+'chapter_array_and_linkedlist/'],
+['12/17','周四','验证回文串','valid-palindrome','zh','一件你最近改变了看法的事，为什么改变','read','Write Simply','https://paulgraham.com/simply.html'],
+['12/18','周五','两数之和 II','two-sum-ii-input-array-is-sorted','en','Should students be allowed to use AI for homework?','review','AI 写的回文串和两数之和 II 代码'],
+['12/19','周六','盛最多水的容器','container-with-most-water','zh','向一个外行解释什么是大模型','read','Building effective agents 前半部分',BEA,2],
+['12/20','周日'],
+['12/21','周一','有效的括号','valid-parentheses','en','The best piece of advice you ever got','read','Hello 算法 第 5 章 栈与队列',HA+'chapter_stack_and_queue/'],
+['12/22','周二','最小栈','min-stack','zh','远程办公利大于弊吗','read','Hello 算法 第 4 章（链表部分）',HA+'chapter_array_and_linkedlist/'],
+['12/23','周三','每日温度','daily-temperatures','oral','讲清栈和队列的区别，各自适合什么场景','review','AI 写的括号、最小栈代码'],
+['12/24','周四','反转链表','reverse-linked-list','en','What makes a good code review?','read','Building effective agents 后半部分',BEA],
+['12/25','周五','合并两个有序链表','merge-two-sorted-lists','zh','「工具越强，人越懒」，你同意吗','read','Building A Generative AI Platform 前三分之一',CH],
+['12/26','周六','环形链表','linked-list-cycle','en','A recent decision you made and its trade-offs','review','AI 写的反转链表、合并链表代码','',3],
+['12/27','周日'],
+['12/28','周一','翻转二叉树','invert-binary-tree','zh','学一门新技能，最难的是哪一步','read','Hello 算法 第 7 章 树（二叉树与遍历）',HA+'chapter_tree/'],
+['12/29','周二','二叉树的最大深度','maximum-depth-of-binary-tree','en','Specialist or generalist: which is better now?','read','Building A Generative AI Platform 中间三分之一',CH],
+['12/30','周三','相同的树','same-tree','oral','讲清递归是怎么一层层执行的','read','Building A Generative AI Platform 最后三分之一',CH],
+['12/31','周四','二叉树的层序遍历','binary-tree-level-order-traversal','zh','这一年最大的收获和遗憾','read','Hello 算法 第 7 章（二叉搜索树）',HA+'chapter_tree/'],
+['1/1','周五','验证二叉搜索树','validate-binary-search-tree','en','Your goals for 2027 and how you will measure them','review','AI 写的本周树题代码'],
+['1/2','周六','二叉搜索树的最近公共祖先','lowest-common-ancestor-of-a-binary-search-tree','zh','你怎么判断一条信息可不可信','read','System Design Primer：How to approach a system design interview question','https://github.com/donnemartin/system-design-primer',4],
+['1/3','周日'],
+['1/4','周一','岛屿数量','number-of-islands','en','英文短文：提纲加初稿 300 词，从前面英文题里选一个展开','read','Hello 算法 第 9 章 图（图与 BFS）',HA+'chapter_graph/'],
+['1/5','周二','岛屿的最大面积','max-area-of-island','en','英文短文：按自检清单修改定稿，发给教练','read','Hello 算法 第 9 章（DFS）',HA+'chapter_graph/'],
+['1/6','周三','腐烂的橘子','rotting-oranges','oral','讲清 BFS 和 DFS 的区别','review','AI 写的岛屿两题代码'],
+['1/7','周四','克隆图','clone-graph','zh','中文短文：提纲加初稿 300 字，题目「AI 时代，我要成为什么样的工程师」','read','重读 Building effective agents，想想第 4 周的问答系统哪里可以简化',BEA],
+['1/8','周五','课程表','course-schedule','zh','中文短文：按自检清单修改定稿，发给教练','review','AI 写的克隆图、课程表代码'],
+['1/9','周六','太平洋大西洋水流问题','pacific-atlantic-water-flow','zh','阶段一总结：哪些变了、哪些没变','none','','',5],
+['1/10','周日','retest']
+];
+const AIW={1:'为「统计一段英文文本里出现最多的 10 个词」写需求规格：输入、输出、边界情况、5 条验收用例。交给 AI 实现，再逐条用你的用例检查，记下 AI 漏掉或理解偏的地方。',2:'读 Claude 快速入门（或你常用模型的官方文档），跑通第一次 API 调用。代码可以让 AI 写，但你要能讲清每个参数的作用。',3:'结构化输出：让模型从招聘启事里抽取职位、地点、薪资，输出 JSON。自己准备 5 段测试文本，统计正确率，改提示词后再测一次。',4:'最小检索问答：先自己画数据流（切分、检索、拼接、生成），再让 AI 按你的设计实现，用你自己的 10 篇笔记做资料。',5:'评测：为第 4 周的问答写 10 道测试题和评分标准，跑一遍，写 200 字改进结论。'};
+const AIURL={2:'https://platform.claude.com/docs/en/get-started'};
+const N=D.length;
+const id=i=>'d'+String(i+1).padStart(2,'0');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const KEY='rebuild-train-v1';
+let S={mode:'std',days:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.days)S=s}catch(e){}
+if(S.mode!=='min')S.mode='std';
+let view=null,db=null,openK=null,T=null;
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const rec=i=>{const x=S.days[id(i)]||(S.days[id(i)]={blocks:{}});if(!x.blocks)x.blocks={};return x};
+const fin=x=>!!(x&&(x.done||x.skip));
+const cur=()=>{const i=D.findIndex((_,k)=>!fin(S.days[id(k)]));return i<0?N-1:i};
+const shown=()=>view??cur();
+const hasData=x=>!!x&&(x.done||x.skip||x.ok||x.min||x.words||x.ask||x.note||Object.values(x.blocks||{}).some(Boolean));
+
+function blocks(i){
+  const r=D[i],min=S.mode==='min';
+  if(r[2]==='retest')return[{k:'t',s:'重测',t:'重测',n:45,mat:'5 道检测题（教练提前准备）、中英文各限时写 10 分钟、找出埋好问题的 AI 代码',steps:['按训练计划里的指标表逐项重测','把结果填进计划文档的「1 月 10 日」一列','写一段阶段一复盘，连同本周记录发给教练']}];
+  if(!r[2])return[
+    {k:'s',s:'复盘',t:'本周复盘',n:15,mat:'写本周复盘，填在下面的完成记录里',steps:['本周完成了哪些块，完成率多少','哪一次忍住没问 AI，哪一次没忍住，为什么','下周要调整什么（锚点时间、版本、难度）','点「复制本周记录」，连同复盘发给教练']},
+    {k:'p',s:'批改',t:'挑一段文字发给教练批改',n:5,mat:'从本周写的段落里挑最不满意的一段',steps:['先按写作自检清单自己过一遍','再发给教练，教练用问题表回复']},
+    {k:'b',s:'补做',t:'补做（可选）',n:0,mat:'本周因为最低版没做完的题，可以在这里补',steps:['只补算法思路，不补阅读']}];
+  const algo={k:'a',s:'算法',t:'算法一题',n:min?15:20,mat:r[2],url:LC+r[3]+'/',go:'打开题目',steps:min?['读题 2 分钟，不看题解','限时 12 分钟写：思路、时间和空间复杂度、两个边界情况']:['读题 2 分钟，不看题解','限时 12 分钟写：思路、时间和空间复杂度、两个边界情况、一组测试数据','对照力扣题解，写一句「我差在哪一步」','让 AI 生成代码，按评审清单逐行检查，看不懂的行做成 Anki 卡片'],tag:i<4&&i!==2?'诊断题':''};
+  const oral=r[4]==='oral';
+  const lang=r[4]==='en'?'英文':oral?'口头':'中文';
+  const expr={k:'e',s:'表达',t:'表达 · '+lang,n:min?10:15,mat:r[5],steps:oral?['手机录音 2 分钟，向外行讲清这个概念','回放一遍，记下卡壳的地方']:min?['不列提纲，直接限时 10 分钟写一段']:['2 分钟列三个要点：观点、理由、例子','限时 10 分钟写一段（中文 150 到 300 字，英文 100 到 200 词），不查词不删改','3 分钟按写作自检清单通读：第一句是观点、理由有例子、一句一事、因果写出来、没有废话']};
+  if(min)return[algo,expr];
+  const out=[algo,expr];
+  if(r[6]==='read')out.push({k:'r',s:'阅读',t:'阅读',n:15,mat:r[7],url:r[8],go:'打开材料',steps:['读指定部分，不超过 10 分钟','合上后写三行：作者主张什么、最有力的证据、你不同意或没看懂的一点','英文材料摘 2 个好用的表达进 Anki']});
+  if(r[6]==='review')out.push({k:'r',s:'评审',t:'代码评审',n:15,mat:r[7],steps:['让 AI 生成指定代码','逐项写一句结论：正确性（用你的测试数据跑）、边界、复杂度、可读性','合上代码，用三句话复述它的思路']});
+  out.push({k:'m',s:'回忆',t:'睡前回忆',n:10,mat:'不看记录，写下今天学到的 3 件事',steps:['不看任何记录写下今天学到的 3 件事','没想起来的做成 Anki 卡片，每天新卡不超过 5 张','复习 Anki 当天到期的卡片']});
+  if(r[9])out.push({k:'x',s:'AI 实战',t:'周六 AI 协作实战 · 第 '+r[9]+' 周',n:30,mat:AIW[r[9]],url:AIURL[r[9]],go:'打开文档',steps:['先写需求和验收标准，再让 AI 实现','用你的验收用例逐条测试，按评审清单检查','记下 AI 做错或理解偏的地方']});
+  return out;
+}
+const mins=n=>n?n+' 分钟':'不限时';
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+
+/* 计时器：同一时间只有一个 */
+const tkey=(i,k)=>id(i)+':'+k;
+const tleft=t=>t.running?Math.max(0,Math.round((t.endAt-Date.now())/1000)):t.left;
+function paintTimer(){
+  const pill=$('#pill');
+  if(T&&(T.running||T.left<T.total)){
+    const l=tleft(T);
+    pill.className='pill on'+(l===0?' up':'');
+    pill.textContent=T.label+' '+(l===0?'时间到':fmt(l));
+  }else pill.className='pill';
+  const box=$('#timer');if(!box)return;
+  const mine=T&&T.key===box.dataset.key?T:null;
+  const l=mine?tleft(mine):+box.dataset.total;
+  box.classList.toggle('up',!!mine&&l===0);
+  $('#tdig').textContent=mine&&l===0?'时间到':fmt(l);
+  $('#tgo').textContent=mine&&mine.running?'暂停':mine&&l<mine.total&&l>0?'继续':'开始计时';
+  $('#trs').hidden=!mine;
+}
+setInterval(()=>{if(T&&T.running){if(tleft(T)===0){T.left=0;T.running=false}paintTimer()}},500);
+
+function renderTop(){
+  const c=cur(),done=D.filter((_,i)=>S.days[id(i)]?.done).length,past=D.filter((_,i)=>fin(S.days[id(i)])).length;
+  $('#track').style.width=(past/N*100)+'%';
+  $('#count').innerHTML=`<b>${past}</b> / ${N}`;
+  $('#stats').innerHTML=`<div><b>${c+1}</b><span>当前第几天</span></div><div><b>${done}</b><span>已完成天数</span></div><div><b>${past?Math.round(done/past*100):0}%</b><span>完成率</span></div>`;
+  const WD=['周一','周二','周三','周四','周五','周六','周日'],v=shown();
+  $('#map').innerHTML=WD.map(w=>`<span class="wd">${w[1]}</span>`).join('')+D.map((r,i)=>{
+    const x=S.days[id(i)]||{};
+    const cls=[!r[2]?'sun':'',x.done?(x.mode==='min'?'min':'done'):x.skip?'skip':i===c?'cur':'',i===v?'view':''].filter(Boolean).join(' ');
+    const st=x.done?(x.mode==='min'?'最低版完成':'已完成'):x.skip?'已跳过':i===c?'该做这一天':'未开始';
+    return `<button type="button" class="${cls}" data-i="${i}"${i===0?` style="grid-column-start:${WD.indexOf(r[1])+1}"`:''} title="第 ${i+1} 天 · ${r[0]} ${r[1]} · ${st}" aria-label="第 ${i+1} 天，${r[1]}，${st}"${i===v?' aria-current="true"':''}>${i+1}</button>`}).join('');
+  $('#m-std').setAttribute('aria-pressed',S.mode==='std');$('#m-min').setAttribute('aria-pressed',S.mode==='min');
+}
+function renderNotes(){
+  const i=shown(),c=cur(),out=[];
+  if(i!==c)out.push(`<div class="note info"><span>正在查看第 ${i+1} 天，该做的是第 ${c+1} 天。</span><button class="btn" id="back" type="button">回到第 ${c+1} 天</button></div>`);
+  const dates=Object.values(S.days).filter(x=>x.done&&x.at).map(x=>x.at).sort();
+  let msg='',act='';
+  if(dates.length){const gap=dayDiff(dates[dates.length-1],today());if(gap>=2){msg=`已经 ${gap} 天没练了。不要补，今天直接做这一天，用最低版把链条接上。`;if(S.mode!=='min')act='<button class="btn" id="tomin" type="button">切到最低版</button>'}}
+  const last7=D.map((_,k)=>S.days[id(k)]).filter(fin).slice(-7);
+  if(!msg&&last7.length>=7&&last7.filter(x=>x.done).length/7<.6)msg='最近 7 天完成率低于 60%。按规则，下周默认用最低版。';
+  if(msg)out.push(`<div class="note warn" role="alert"><span>${esc(msg)}</span>${act}</div>`);
+  $('#notes').innerHTML=out.join('');
+  if($('#back'))$('#back').onclick=()=>{view=null;openK=null;render()};
+  if($('#tomin'))$('#tomin').onclick=()=>setMode('min');
+}
+function renderDay(){
+  const i=shown(),r=D[i],x=rec(i),bs=blocks(i);
+  $('#eyebrow').textContent=`参考日期 ${r[0]} ${r[1]}`;
+  $('#title').innerHTML=`第 <em class="num">${i+1}</em> 天`;
+  const kind=r[2]==='retest'?'阶段重测':!r[2]?'周日复盘日':r[2];
+  $('#lead').innerHTML=(x.done?`<span class="tag">已完成${x.mode==='min'?' · 最低版':''}</span> `:x.skip?'<span class="tag plain">已跳过</span> ':'')+esc(kind);
+  if(!bs.some(b=>b.k===openK))openK=(bs.find(b=>!x.blocks[b.k])||{}).k||null;
+  const total=bs.reduce((a,b)=>a+b.n,0),got=bs.reduce((a,b)=>a+(x.blocks[b.k]?b.n:0),0),nd=bs.filter(b=>x.blocks[b.k]).length;
+  $('#tlwrap').innerHTML=`<div class="tl-top"><span><b>${nd} / ${bs.length}</b> 块已完成</span><span class="num">${got} / ${total} 分钟</span></div><div class="tl">`+bs.map(b=>`<button type="button" data-k="${b.k}" class="${x.blocks[b.k]?'dn':''} ${b.k===openK?'op':''}" style="flex:${b.n||8} 1 0" aria-label="${esc(b.t)}，${mins(b.n)}"><i></i><span>${esc(b.s)}</span><small>${b.n||'∞'}</small></button>`).join('')+'</div>';
+  $('#blocks').innerHTML=bs.map((b,n)=>{
+    const on=!!x.blocks[b.k],op=b.k===openK,key=tkey(i,b.k);
+    const more=op?`<div class="more"><div class="acts">${b.url?`<a class="btn pri" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.go||'打开材料')} ↗</a>`:''}${b.n?`<div class="timer" id="timer" data-key="${key}" data-total="${b.n*60}" data-label="${esc(b.s)}"><span class="num" id="tdig"></span><button type="button" id="tgo"></button><button type="button" id="trs">重置</button></div>`:''}</div><p class="steps-h">做法</p><ol class="steps">${b.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol></div>`:'';
+    return `<li class="blk${op?' open':''}${on?' dn':''}" id="blk-${b.k}"><label class="ck"><input type="checkbox" id="ck-${b.k}" data-k="${b.k}"${on?' checked':''} aria-label="${esc(b.t)}，做完勾选"><span>${n+1}</span></label><div><button type="button" class="bhead" data-k="${b.k}" aria-expanded="${op}"><span class="bt">${esc(b.t)}</span>${b.tag?`<span class="tag">${b.tag}</span>`:''}<span class="bm">${mins(b.n)}</span><span class="chev"></span></button><p class="mat">${esc(b.mat)}</p>${more}</div></li>`}).join('');
+  paintTimer();
+}
+function renderRec(){
+  const i=shown(),r=D[i],x=rec(i),plain=!r[2]||r[2]==='retest';
+  const nd=blocks(i).filter(b=>x.blocks[b.k]).length,nb=blocks(i).length;
+  let h=`<div class="rec-h"><h2>完成记录</h2><span>随填随存，复盘时教练能读到</span></div>`;
+  if(plain)h+=`<div class="f wide"><label for="f-note">${r[2]?'重测结果和阶段复盘':'本周复盘'}</label><textarea id="f-note" rows="5" placeholder="${r[2]?'各项指标的结果，和 12 月 11 日相比变了什么':'完成了什么、哪次忍住没问 AI、哪次没忍住、下周调整什么'}">${esc(x.note)}</textarea></div>`;
+  else h+=`<div class="f wide"><span class="lab" id="l-ok">算法思路</span><div class="chips" role="group" aria-labelledby="l-ok">${['对','部分对','没想出'].map(v=>`<button type="button" data-ok="${v}" aria-pressed="${x.ok===v}">${v}</button>`).join('')}</div></div>
+  <div class="fields"><div class="f"><label for="f-min">算法用时（分钟）</label><input id="f-min" type="number" inputmode="numeric" min="0" value="${esc(x.min)}"></div><div class="f"><label for="f-words">表达字数或词数</label><input id="f-words" type="number" inputmode="numeric" min="0" value="${esc(x.words)}"></div><div class="f"><label for="f-ask">先想后问次数</label><input id="f-ask" type="number" inputmode="numeric" min="0" value="${esc(x.ask)}"></div></div>
+  <div class="f wide"><label for="f-note">一句备注</label><textarea id="f-note" rows="3" placeholder="卡在哪、学到什么">${esc(x.note)}</textarea></div>`;
+  if(fin(x))h+=`<div class="fin"><p class="stamp">${x.done?'完成于 '+esc(x.at)+(x.mode==='min'?'（最低版）':'（标准版）'):'已于 '+esc(x.at)+' 跳过'}</p><button class="btn quiet" id="undo" type="button">撤销${x.done?'完成':'跳过'}</button></div>`;
+  else h+=`<div class="fin"><button class="btn pri big" id="done" type="button">完成第 ${i+1} 天</button><p class="stamp" id="hint">已勾选 ${nd} / ${nb} 块${i<N-1?'，完成后进入第 '+(i+2)+' 天':''}</p><button class="btn quiet" id="skip" type="button">这一天做不了，跳过</button></div>`;
+  $('#rec').innerHTML=h;
+  const bind=(sel,f)=>{const el=$(sel);if(el)el.oninput=()=>{x[f]=el.value;touch(i)}};
+  bind('#f-min','min');bind('#f-words','words');bind('#f-ask','ask');bind('#f-note','note');
+  $('#rec').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{x.ok=x.ok===b.dataset.ok?'':b.dataset.ok;$('#rec').querySelectorAll('[data-ok]').forEach(o=>o.setAttribute('aria-pressed',x.ok===o.dataset.ok));touch(i);$('#week').textContent=weekText()});
+  const close=k=>{x[k]=true;x.at=today();x.mode=S.mode;touch(i,true);if(T&&T.key.startsWith(id(i)+':'))T=null;view=null;openK=null;render();toast(k==='done'?`第 ${i+1} 天完成${cur()!==i?'，下一天是第 '+(cur()+1)+' 天':''}`:`已跳过第 ${i+1} 天`);window.scrollTo({top:0,behavior:'smooth'})};
+  if($('#done'))$('#done').onclick=()=>close('done');
+  if($('#skip'))$('#skip').onclick=()=>close('skip');
+  if($('#undo'))$('#undo').onclick=()=>{x.done=false;x.skip=false;touch(i,true);view=i;render()};
+}
+function weekText(){
+  const rows=D.map((r,i)=>({r,i,x:S.days[id(i)]})).filter(o=>fin(o.x)).slice(-7);
+  if(!rows.length)return'还没有完成记录。完成第一天后这里会出现本周汇总。';
+  const lines=rows.map(({r,i,x})=>{const n=Object.values(x.blocks||{}).filter(Boolean).length;if(!r[2])return`第 ${i+1} 天（${r[0]} 周日复盘）：${x.note||'未写复盘'}`;if(r[2]==='retest')return`第 ${i+1} 天 重测：${x.note||''}`;return`第 ${i+1} 天（${r[0]}）${x.skip?'跳过':(x.mode==='min'?'最低版':'标准版')}，完成 ${n} 块；${r[2]}：${x.ok||'未填'}${x.min?'，'+x.min+' 分钟':''}；表达 ${x.words||'?'}；先想后问 ${x.ask||0} 次${x.note?'；'+x.note:''}`});
+  const done=rows.filter(o=>o.x.done).length;
+  return`本周训练记录（${rows.length} 天，完成 ${done} 天，完成率 ${Math.round(done/rows.length*100)}%）\n`+lines.join('\n');
+}
+function renderAll(){
+  const c=cur();
+  $('#all').innerHTML='<tr><th>天</th><th>参考日期</th><th>算法题</th><th class="hide">表达</th><th>状态</th></tr>'+D.map((r,i)=>{const x=S.days[id(i)]||{};return`<tr class="${i===c?'cur':''}"><td><button type="button" data-i="${i}">第 ${i+1} 天</button></td><td class="num">${r[0]} ${r[1]}</td><td>${!r[2]?'复盘日':r[2]==='retest'?'阶段重测':esc(r[2])}</td><td class="hide">${esc(r[5]||'')}</td><td>${x.done?(x.mode==='min'?'完成（最低版）':'完成'):x.skip?'跳过':i===c?'该做这一天':''}</td></tr>`}).join('');
+}
+function render(){renderTop();renderNotes();renderDay();renderRec();renderAll();$('#week').textContent=weekText()}
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+function setMode(m){S.mode=m;saveLocal();openK=null;render()}
+
+/* 交互 */
+const pick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;view=i===cur()?null:i;openK=null;render();if(e.currentTarget.id==='all')window.scrollTo({top:0,behavior:'smooth'})};
+$('#map').onclick=pick;$('#all').onclick=pick;
+$('#m-std').onclick=()=>setMode('std');$('#m-min').onclick=()=>setMode('min');
+$('#tlwrap').onclick=e=>{const b=e.target.closest('button[data-k]');if(b){openK=b.dataset.k;renderDay()}};
+$('#blocks').onclick=e=>{
+  const h=e.target.closest('.bhead');
+  if(h){openK=openK===h.dataset.k?'':h.dataset.k;renderDay();const n=$('#blocks .bhead[data-k="'+h.dataset.k+'"]');if(n)n.focus();return}
+  const box=e.target.closest('#timer');if(!box)return;
+  if(e.target.id==='tgo'){
+    if(!T||T.key!==box.dataset.key||tleft(T)===0)T={key:box.dataset.key,label:box.dataset.label,total:+box.dataset.total,left:+box.dataset.total,running:false,i:shown()};
+    if(T.running){T.left=tleft(T);T.running=false}else{T.endAt=Date.now()+T.left*1000;T.running=true}
+    paintTimer();
+  }else if(e.target.id==='trs'){T=null;paintTimer()}
+};
+$('#blocks').onchange=e=>{
+  const el=e.target;if(el.type!=='checkbox')return;
+  const i=shown(),x=rec(i),k=el.dataset.k;x.blocks[k]=el.checked;touch(i);
+  if(el.checked){if(T&&T.key===tkey(i,k))T=null;const nx=blocks(i).find(b=>!x.blocks[b.k]);openK=nx?nx.k:'';if(!nx&&!fin(x))toast('这一天的块都勾完了，填好记录就可以完成')}
+  renderDay();const h=$('#hint');if(h){const bs=blocks(i);h.textContent=`已勾选 ${bs.filter(b=>x.blocks[b.k]).length} / ${bs.length} 块${i<N-1?'，完成后进入第 '+(i+2)+' 天':''}`}
+  const n=$('#ck-'+k);if(n)n.focus();
+};
+$('#pill').onclick=()=>{if(!T)return;const k=T.key.split(':')[1];view=T.i===cur()?null:T.i;openK=k;render();const n=$('#blk-'+k);if(n)n.scrollIntoView({block:'center',behavior:'smooth'})};
+$('#copy').onclick=async()=>{const b=$('#copy');try{await navigator.clipboard.writeText(weekText());b.textContent='已复制，去对话里粘贴'}catch(e){b.textContent='复制失败，请手动选中下方文字'}setTimeout(()=>b.textContent='复制本周记录',2400)};
+
+/* 云端保存：每天一条记录，改动后稍等片刻写入 */
+const pend={},chain={};
+function setSync(s){const el=$('#sync');el.className='sync '+(s==='ok'||s==='saving'?'ok':s==='err'?'err':'');el.innerHTML='<b>'+({ok:'已同步云端',saving:'同步中',err:'云端没存上，已存本机'}[s]||'保存在本机')+'</b>';el.title=el.textContent}
+function touch(i,now){rec(i).u=Date.now();saveLocal();if(!db)return;clearTimeout(pend[i]);if(now)push(i);else pend[i]=setTimeout(()=>push(i),1200)}
+function push(i){if(!db)return;setSync('saving');chain[i]=(chain[i]||Promise.resolve()).then(()=>db.doc('progress/'+id(i)).set(JSON.parse(JSON.stringify(S.days[id(i)])))).then(()=>setSync('ok'),()=>setSync('err'))}
+window.addEventListener('pagehide',()=>{Object.keys(pend).forEach(i=>{clearTimeout(pend[i])})});
+$('#exp').onclick=async()=>{const b=$('#exp'),t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);b.textContent='已复制到剪贴板'}catch(e){$('#impbox').hidden=false;$('#imptext').value=t;$('#imptext').select();b.textContent='请手动复制下方文字'}setTimeout(()=>b.textContent='导出记录',2400)};
+$('#imp').onclick=()=>{$('#impbox').hidden=!$('#impbox').hidden;if(!$('#impbox').hidden)$('#imptext').focus()};
+$('#impgo').onclick=()=>{try{const v=JSON.parse($('#imptext').value);if(!v||typeof v.days!=='object')throw 0;S={mode:v.mode==='min'?'min':'std',days:v.days};saveLocal();view=null;openK=null;$('#impbox').hidden=true;$('#imptext').value='';render();toast('记录已导入')}catch(e){toast('这段文字不是导出的记录，请重新复制')}};
+render();
+(async()=>{
+  try{
+    if(!window.claude||!window.claude.use)return;
+    db=await window.claude.use('db');
+    if(!db)return;
+    const snap=await db.collection('progress').get();
+    let changed=false;const seen={};
+    snap.docs.forEach(d=>{
+      const v=d.data(),loc=S.days[d.id];seen[d.id]=v;
+      const newer=v.u&&loc&&loc.u?v.u>loc.u:(!hasData(loc)||(!fin(loc)&&fin(v))||(v.at&&loc.at&&v.at>loc.at&&!loc.u));
+      if(!loc||newer){S.days[d.id]=JSON.parse(JSON.stringify(v));changed=true}
+    });
+    if(!snap.metadata||!snap.metadata.fromCache)D.forEach((_,i)=>{const x=S.days[id(i)],v=seen[id(i)];if(hasData(x)&&(!v||(x.u&&x.u>(v.u||0))))push(i)});
+    setSync('ok');
+    if(changed){saveLocal();const a=document.activeElement;if(a&&a.closest&&a.closest('#rec')){renderTop();renderNotes();renderDay();renderAll();$('#week').textContent=weekText()}else render()}
+  }catch(e){setSync('err')}
+})();
+}
+</script>
+</body>
+</html>
