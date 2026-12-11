@@ -215,6 +215,36 @@ tr.cur td{background:color-mix(in srgb,var(--mark) 22%,transparent)}
 .guide h3{font-size:16px;line-height:1.6}
 .guide p{font-size:15px;color:var(--mute)}
 
+.okbox{border-left:3px solid var(--mark);padding:2px 0 2px 14px}
+.okbox p{font-size:13px;color:var(--mute);margin-bottom:4px}
+.okbox ul{display:grid;gap:4px;font-size:15px}
+.okbox li{display:grid;grid-template-columns:20px minmax(0,1fr)}
+.okbox li::before{content:"";width:9px;height:5px;border-left:2px solid var(--pri);border-bottom:2px solid var(--pri);transform:rotate(-45deg);margin-top:8px}
+.tool{border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.tool summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:500;font-size:15px;list-style:none}
+.tool summary::-webkit-details-marker{display:none}
+.tool summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 2px 4px auto;transition:transform .2s}
+.tool[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.cl{display:grid;gap:10px;padding:2px 14px 14px;font-size:15px}
+.cl li{display:grid;gap:0}
+.cl li span{color:var(--mute);font-size:14px}
+.cardadd{display:grid;gap:6px;padding:2px 14px 14px}
+.cardadd label{font-size:13px;color:var(--mute)}
+.cardadd textarea{min-height:60px;background:var(--surface)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:20px;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(10,14,12,.55)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#dlg-b{display:grid;gap:14px}
+.rv-q{font:700 20px/1.5 var(--body);white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 0}
+.rv-a{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:12px;background:var(--pri-soft);margin-bottom:10px}
+#rv-a .acts .btn{flex:1 1 30%;flex-direction:column;gap:0;line-height:1.3}
+#rv-a .btn small{font:500 12px var(--mono);opacity:.75}
+.rv-done{font-size:17px;padding:12px 0}
+.cardlist{display:grid}
+.cardlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.cardlist li div{display:grid;gap:2px;overflow-wrap:anywhere}
+.cardlist span{color:var(--mute);font-size:15px;white-space:pre-wrap}
+.cardlist small{font-size:12px;color:var(--mute)}
 .owe{display:grid;gap:10px}
 .owe p{font-size:14px;color:var(--mute)}
 .owe ul{display:grid;gap:4px}
@@ -284,9 +314,14 @@ tr.cur td{background:color-mix(in srgb,var(--mark) 22%,transparent)}
         <span><i class="l-cur"></i>该做的一天</span><span><i class="l-done"></i>标准版完成</span><span><i class="l-min"></i>最低版完成</span><span><i class="l-skip"></i>跳过待补</span><span><i class="l-sun"></i>复盘日</span>
       </div>
     </section>
+    <section class="panel week" id="cards">
+      <h2>复习卡片</h2>
+      <p id="cardsum"></p>
+      <div class="acts"><button class="btn pri" id="crev" type="button"></button><button class="btn" id="call" type="button">全部卡片</button></div>
+    </section>
     <section class="panel week">
       <h2>周日复盘</h2>
-      <p>把最近 7 天的记录整理成一段文字，复制后粘贴到对话里发给教练。</p>
+      <p>把最近 7 天的记录整理成一段文字，复制后粘贴到 Claude 项目对话里，教练就是那里的 Claude。</p>
       <button class="btn" id="copy" type="button">复制本周记录</button>
       <pre id="week"></pre>
     </section>
@@ -307,15 +342,17 @@ tr.cur td{background:color-mix(in srgb,var(--mark) 22%,transparent)}
   <section class="guide">
     <h2>怎么用</h2>
     <ol>
-      <li><h3>打开就做</h3><p>页面停在第一天没完成的训练。按顺序做，不按日期，原计划日期过了也不作废。每一块点开看做法，打开材料，做完勾上。</p></li>
+      <li><h3>打开就做</h3><p>页面停在第一天没完成的训练。按顺序做，不按日期，原计划日期过了也不作废。每一块点开有做法、要用的清单和「做到这些就可以勾」的标准。</p></li>
       <li><h3>状态差选最低版</h3><p>最低版只做算法题前两步和 10 分钟表达，做完也算完成。当天没读的阅读和 AI 实战是后面的前置，会进入待补，复盘日优先补上。</p></li>
       <li><h3>填记录再完成</h3><p>在完成记录里填算法思路对不对、用时、字数、先想后问次数，点完成后进入下一天。</p></li>
       <li><h3>漏练只顺延，不丢内容</h3><p>哪天没练，回来还是接着做没完成的那一天，后面整体顺延，不用一天做两天的量。超过一天没练页面会提醒，当天用最低版把链条接上。</p></li>
       <li><h3>周日发给教练</h3><p>周日是复盘日。写完复盘，点复制本周记录，粘贴到对话里发出去。</p></li>
+      <li><h3>卡片在站内复习</h3><p>看不懂的代码行、想不起来的知识点、好用的英文表达，在对应的块里存成卡片。到期后在睡前回忆那一块或左侧的复习卡片里复习，不需要另装软件。</p></li>
       <li><h3>前三题是诊断</h3><p>前三道算法题都能在 12 分钟内写出 O(n) 思路，就告诉教练，后面整体调难。</p></li>
     </ol>
   </section>
 </div>
+<dialog id="dlg" aria-labelledby="dlg-t"><div class="dlg-h"><h2 id="dlg-t"></h2><button class="btn quiet" id="dlg-x" type="button">关闭</button></div><div id="dlg-b"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 {
@@ -377,24 +414,56 @@ const cur=()=>{const i=D.findIndex((_,k)=>!fin(S.days[id(k)]));return i<0?N-1:i}
 const shown=()=>view??cur();
 const hasData=x=>!!x&&(x.done||x.skip||x.ok||x.min||x.words||x.ask||x.note||Object.values(x.blocks||{}).some(Boolean));
 
+const PLAN='https://claude.ai/artifact/3Y1vsM1jVSqHVF2juErL3T';
+const TOOLS={
+  review:{t:'代码评审清单',items:[['正确性','拿你自己写的那组测试数据，在脑子里或实际跑一遍，结果对不对'],['边界','空输入、只有一个元素、有重复、极大值，这些情况代码怎么处理'],['复杂度','时间和空间各是多少，和你自己的思路比是更好还是更差'],['可读性','变量名能不能看懂，有没有可以删掉的行'],['看不懂的行','逐行过一遍，任何说不清作用的一行都存成复习卡片']]},
+  write:{t:'写作自检清单',items:[['第一句是观点','只读第一句，能不能知道你要说什么'],['理由有例子','每个理由后面有没有一个具体的例子或事实'],['一句一事','有没有一句话里塞了两件事，有就拆开'],['因果写出来','“因为”“所以”有没有省略，读者要不要自己猜'],['没有废话','删掉某一句后意思不变，就删']]}
+};
 function blocks(i,m){
   const r=D[i],x0=S.days[id(i)],min=(m||(x0&&x0.done?x0.mode:S.mode))==='min';
-  if(r[2]==='retest')return[{k:'t',s:'重测',t:'重测',n:45,mat:'5 道检测题（教练提前准备）、中英文各限时写 10 分钟、找出埋好问题的 AI 代码',steps:['按训练计划里的指标表逐项重测','把结果填进计划文档的「1 月 10 日」一列','写一段阶段一复盘，连同本周记录发给教练']}];
+  if(r[2]==='retest')return[{k:'t',s:'重测',t:'重测',n:45,mat:'5 道检测题、中英文各限时写 10 分钟、从一段 AI 代码里找出埋好的问题。题目由教练提前发到 Claude 项目对话里',url:PLAN,go:'打开训练计划',steps:['按训练计划里的指标表逐项重测','把结果填进训练计划的「1 月 10 日」一列','在下面的完成记录里写一段阶段复盘，连同本周记录发到 Claude 项目对话里'],ok:['指标表里每一项都有了 1 月 10 日的数字','阶段复盘已写并发出']}];
   if(!r[2])return[
-    {k:'s',s:'复盘',t:'本周复盘',n:15,mat:'写本周复盘，填在下面的完成记录里',steps:['本周完成了哪些块，完成率多少','哪一次忍住没问 AI，哪一次没忍住，为什么','下周要调整什么（锚点时间、版本、难度）','点「复制本周记录」，连同复盘发给教练']},
-    {k:'p',s:'批改',t:'挑一段文字发给教练批改',n:5,mat:'从本周写的段落里挑最不满意的一段',steps:['先按写作自检清单自己过一遍','再发给教练，教练用问题表回复']},
-    {k:'b',s:'补做',t:'补做',n:0,opt:1,mat:'先补「待补」里列出的内容，它们是后面训练的前置',steps:['先补待补清单里的阅读、AI 实战和跳过的整天','有余力再补最低版那几天算法题的后两步']}];
-  const algo={k:'a',s:'算法',t:'算法一题',n:min?15:20,mat:r[2],url:LC+r[3]+'/',go:'打开题目',steps:min?['读题 2 分钟，不看题解','限时 12 分钟写：思路、时间和空间复杂度、两个边界情况']:['读题 2 分钟，不看题解','限时 12 分钟写：思路、时间和空间复杂度、两个边界情况、一组测试数据','对照力扣题解，写一句「我差在哪一步」','让 AI 生成代码，按评审清单逐行检查，看不懂的行做成 Anki 卡片'],tag:i<4&&i!==2?'诊断题':''};
-  const oral=r[4]==='oral';
-  const lang=r[4]==='en'?'英文':oral?'口头':'中文';
-  const expr={k:'e',s:'表达',t:'表达 · '+lang,n:min?10:15,mat:r[5],steps:oral?['手机录音 2 分钟，向外行讲清这个概念','回放一遍，记下卡壳的地方']:min?['不列提纲，直接限时 10 分钟写一段']:['2 分钟列三个要点：观点、理由、例子','限时 10 分钟写一段（中文 150 到 300 字，英文 100 到 200 词），不查词不删改','3 分钟按写作自检清单通读：第一句是观点、理由有例子、一句一事、因果写出来、没有废话']};
+    {k:'s',s:'复盘',t:'本周复盘',n:15,mat:'写本周复盘，填在下面的完成记录里',steps:['本周完成了哪些块，完成率多少（左侧进度里有）','哪一次忍住没问 AI，哪一次没忍住，为什么','下周要调整什么：每天固定练习的时间点、用标准版还是最低版、难度','点「复制本周记录」，连同复盘发到 Claude 项目对话里'],ok:['三个问题都写了答案，哪怕各一句','本周记录和复盘已经发出']},
+    {k:'p',s:'批改',t:'挑一段文字发给教练批改',n:5,mat:'从本周写的段落里挑最不满意的一段',tools:['write'],steps:['先按写作自检清单自己过一遍','再发到 Claude 项目对话里，教练会用问题表回复']},
+    {k:'b',s:'补做',t:'补做',n:0,opt:1,mat:'先补「待补」里列出的内容，它们是后面训练的前置',steps:['先补待补清单里的阅读、AI 实战和跳过的整天','有余力再补最低版那几天算法题的后两步'],ok:['可选，不影响完成这一天']}];
+  const algo={k:'a',s:'算法',t:'算法一题',n:min?15:20,mat:r[2],url:LC+r[3]+'/',go:'打开题目',tag:i<4&&i!==2?'诊断题':'',
+    steps:min?['读题 2 分钟，不看题解','限时 12 分钟，在纸上或文档里写：思路、时间和空间复杂度、两个边界情况。只写文字，不用写代码']:['读题 2 分钟，不看题解','限时 12 分钟，在纸上或文档里写：思路、时间和空间复杂度、两个边界情况、一组测试数据。只写文字，不用写代码','打开题解，对照着写一句「我差在哪一步」','让 AI 生成这道题的代码，按下面的评审清单逐项检查，看不懂的行存成复习卡片'],
+    ok:min?['12 分钟到点就停，纸上有思路、复杂度、两个边界情况','想没想对都算完成，对错填在完成记录里']:['12 分钟到点就停，纸上有思路、复杂度、两个边界情况、一组测试数据','写了一句和题解的差距','评审清单五项都过了一遍','想没想对都算完成，对错填在完成记录里'],
+    links:min?[]:[['看题解',LC+r[3]+'/solutions/']],tools:min?[]:['review'],card:!min};
+  const oral=r[4]==='oral',lang=r[4]==='en'?'英文':oral?'口头':'中文',len=r[4]==='en'?'100 到 200 词':'150 到 300 字';
+  const expr={k:'e',s:'表达',t:'表达 · '+lang,n:min?10:15,mat:r[5],
+    steps:oral?['用手机录音 2 分钟，向外行讲清这个概念','回放一遍，记下卡壳的地方']:min?['不列提纲，直接限时 10 分钟写一段']:['2 分钟列三个要点：观点、理由、例子','限时 10 分钟写一段（'+len+'），不查词不删改','3 分钟按下面的写作自检清单通读一遍，只标问题，不重写'],
+    ok:oral?['有一段约 2 分钟的录音','回放过，并记下了至少一处卡壳（没有就写没有）']:min?['10 分钟到点就停，写出了一段，长短不限']:['10 分钟到点就停，写出了一段','自检清单五项都对照过','字数填进完成记录'],
+    tools:oral||min?[]:['write']};
   if(min)return[algo,expr];
   const out=[algo,expr];
-  if(r[6]==='read')out.push({k:'r',s:'阅读',t:'阅读',n:15,mat:r[7],url:r[8],go:'打开材料',steps:['读指定部分，不超过 10 分钟','合上后写三行：作者主张什么、最有力的证据、你不同意或没看懂的一点','英文材料摘 2 个好用的表达进 Anki']});
-  if(r[6]==='review')out.push({k:'r',s:'评审',t:'代码评审',n:15,mat:r[7],steps:['让 AI 生成指定代码','逐项写一句结论：正确性（用你的测试数据跑）、边界、复杂度、可读性','合上代码，用三句话复述它的思路']});
-  out.push({k:'m',s:'回忆',t:'睡前回忆',n:10,mat:'不看记录，写下今天学到的 3 件事',steps:['不看任何记录写下今天学到的 3 件事','没想起来的做成 Anki 卡片，每天新卡不超过 5 张','复习 Anki 当天到期的卡片']});
-  if(r[9])out.push({k:'x',s:'AI 实战',t:'AI 协作实战 · 第 '+r[9]+' 周',n:30,mat:AIW[r[9]],url:AIURL[r[9]],go:'打开文档',steps:['先写需求和验收标准，再让 AI 实现','用你的验收用例逐条测试，按评审清单检查','记下 AI 做错或理解偏的地方']});
+  if(r[6]==='read')out.push({k:'r',s:'阅读',t:'阅读',n:15,mat:r[7],url:r[8],go:'打开材料',steps:['读指定部分，不超过 10 分钟，读不完也停','合上材料写三行：作者主张什么、最有力的证据、你不同意或没看懂的一点','英文材料摘 2 个好用的表达，存成复习卡片'],ok:['合上材料后写出了三行','英文材料存了 2 张表达卡片，中文材料不用'],card:1});
+  if(r[6]==='review')out.push({k:'r',s:'评审',t:'代码评审',n:15,mat:r[7],steps:['让 AI 生成指定代码','按下面的评审清单逐项写一句结论','合上代码，用三句话复述它的思路'],ok:['清单五项各有一句结论','不看代码说出了三句话的思路'],tools:['review'],card:1});
+  out.push({k:'m',s:'回忆',t:'睡前回忆',n:10,mat:'不看记录，写下今天学到的 3 件事',steps:['不看任何记录，写下今天学到的 3 件事','没想起来的那件存成复习卡片，每天新卡不超过 5 张','复习今天到期的卡片'],ok:['写下了 3 件事，想不满 3 件就写想到的','今天到期的卡片复习完了'],card:1,rev:1});
+  if(r[9])out.push({k:'x',s:'AI 实战',t:'AI 协作实战 · 第 '+r[9]+' 周',n:30,mat:AIW[r[9]],url:AIURL[r[9]],go:'打开文档',steps:['先写需求和验收标准，再让 AI 实现','用你的验收用例逐条测试，按评审清单检查','记下 AI 做错或理解偏的地方'],ok:['需求和验收标准写在让 AI 动手之前','每条验收用例都测过','记下了至少一处 AI 的偏差，没有就写没有'],tools:['review']});
   return out;
+}
+/* 复习卡片：站内的间隔复习 */
+const addDays=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const cards=()=>Array.isArray(S.cards)?S.cards:(S.cards=[]);
+const dueCards=()=>cards().filter(c=>c.due<=today());
+const cardInfo=()=>{const n=cards().filter(c=>c.at===today()).length;return `今天已存 ${n} 张${n>=5?'，到 5 张了，剩下的明天再存':'，每天最多 5 张'}`};
+function addCard(q,a,i){cards().push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),q,a,day:i,at:today(),due:addDays(today(),1),iv:1,n:0});saveLocal();renderCards()}
+function rate(c,g){c.n=(c.n||0)+1;c.iv=g===0?1:g===1?Math.max(2,Math.round(c.iv*1.5)):Math.max(3,Math.round(c.iv*2.5));c.due=addDays(today(),c.iv);saveLocal()}
+function renderCards(){const d=dueCards().length,n=cards().length;$('#cardsum').textContent=n?`共 ${n} 张，今天到期 ${d} 张。想不起来的会更快再出现，记得牢的间隔越来越长。`:'还没有卡片。训练里看不懂的代码行、想不起来的知识点、好用的英文表达，都可以存成卡片，到期会在这里提醒复习。';$('#crev').textContent=d?`复习到期的 ${d} 张`:'今天没有到期的';$('#crev').disabled=!d;$('#call').hidden=!n}
+let RQ=[];
+function openDlg(t){$('#dlg-t').textContent=t;const d=$('#dlg');if(!d.open){if(d.showModal)d.showModal();else d.setAttribute('open','')}}
+function closeDlg(){const d=$('#dlg');if(d.close)d.close();else d.removeAttribute('open');renderCards();renderDay()}
+function showReview(start){
+  if(start)RQ=dueCards().map(c=>c.id);
+  const total=RQ.total=start?RQ.length:RQ.total,c=cards().find(k=>k.id===RQ[0]);
+  openDlg('复习卡片');
+  if(!c){$('#dlg-b').innerHTML=`<p class="rv-done">今天到期的都复习完了。</p><div class="acts"><button class="btn pri" type="button" data-d="close">完成</button></div>`;return}
+  $('#dlg-b').innerHTML=`<p class="stamp">第 ${total-RQ.length+1} / ${total} 张 · 先在心里答，再看答案</p><div class="rv-q">${esc(c.q)}</div><div id="rv-a" hidden><div class="rv-a">${esc(c.a)||'（这张卡没有写背面）'}</div><p class="stamp">刚才想起来了吗</p><div class="acts"><button class="btn" type="button" data-g="0">没想起来<small>明天再来</small></button><button class="btn" type="button" data-g="1">想起来但费劲<small>${Math.max(2,Math.round(c.iv*1.5))} 天后</small></button><button class="btn pri" type="button" data-g="2">很轻松<small>${Math.max(3,Math.round(c.iv*2.5))} 天后</small></button></div></div><div class="acts" id="rv-s"><button class="btn pri big" type="button" data-d="show">看答案</button></div>`;
+}
+function showAll(){
+  openDlg('全部卡片');
+  $('#dlg-b').innerHTML=cards().length?'<ul class="cardlist">'+cards().slice().sort((a,b)=>a.due<b.due?-1:1).map(c=>`<li><div><b>${esc(c.q)}</b><span>${esc(c.a)}</span><small>下次复习 ${esc(c.due)} · 已复习 ${c.n||0} 次</small></div><button class="btn quiet" type="button" data-del="${c.id}">删除</button></li>`).join('')+'</ul>':'<p class="rv-done">还没有卡片。</p>';
 }
 const mins=n=>n?n+' 分钟':'不限时';
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
@@ -479,7 +548,7 @@ function renderDay(){
   $('#tlwrap').innerHTML=`<div class="tl-top"><span><b>${nd} / ${bs.length}</b> 块已完成</span><span class="num">${got} / ${total} 分钟</span></div><div class="tl">`+bs.map(b=>`<button type="button" data-k="${b.k}" class="${x.blocks[b.k]?'dn':''} ${b.k===openK?'op':''}" style="flex:${b.n||8} 1 0" aria-label="${esc(b.t)}，${mins(b.n)}"><i></i><span>${esc(b.s)}</span><small>${b.n||'∞'}</small></button>`).join('')+'</div>';
   $('#blocks').innerHTML=bs.map((b,n)=>{
     const on=!!x.blocks[b.k],op=b.k===openK,key=tkey(i,b.k);
-    const more=op?`<div class="more"><div class="acts">${b.url?`<a class="btn pri" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.go||'打开材料')} ↗</a>`:''}${b.n?`<div class="timer" id="timer" data-key="${key}" data-total="${b.n*60}" data-label="${esc(b.s)}"><span class="num" id="tdig"></span><button type="button" id="tgo"></button><button type="button" id="trs">重置</button></div>`:''}</div><p class="steps-h">做法</p><ol class="steps">${b.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol></div>`:'';
+    const more=op?`<div class="more"><div class="acts">${b.url?`<a class="btn pri" href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.go||'打开材料')} ↗</a>`:''}${b.n?`<div class="timer" id="timer" data-key="${key}" data-total="${b.n*60}" data-label="${esc(b.s)}"><span class="num" id="tdig"></span><button type="button" id="tgo"></button><button type="button" id="trs">重置</button></div>`:''}</div><p class="steps-h">做法</p><ol class="steps">${b.steps.map(s=>`<li><span>${esc(s)}</span></li>`).join('')}</ol>${(b.links||[]).length?`<div class="acts">${b.links.map(l=>`<a class="btn" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])} ↗</a>`).join('')}</div>`:''}${b.ok?`<div class="okbox"><p>做到这些就可以勾</p><ul>${b.ok.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>`:''}${(b.tools||[]).map(tk=>`<details class="tool"${b.k!=='x'?' open':''}><summary>${TOOLS[tk].t}</summary><ul class="cl">${TOOLS[tk].items.map(it=>`<li><b>${esc(it[0])}</b><span>${esc(it[1])}</span></li>`).join('')}</ul></details>`).join('')}${b.rev?`<div class="acts"><button class="btn" type="button" data-act="rev">${dueCards().length?'复习今天到期的 '+dueCards().length+' 张卡片':'今天没有到期的卡片'}</button></div>`:''}${b.card?`<details class="tool"><summary>存一张复习卡片</summary><div class="cardadd"><label for="cq">正面：一个问题，或者没看懂的那一行</label><textarea id="cq" rows="2"></textarea><label for="ca">背面：答案或解释，用自己的话写</label><textarea id="ca" rows="2"></textarea><div class="acts"><button class="btn" type="button" data-act="cadd">存为卡片</button><span class="stamp" id="cinfo">${cardInfo()}</span></div></div></details>`:''}</div>`:'';
     return `<li class="blk${op?' open':''}${on?' dn':''}" id="blk-${b.k}"><label class="ck"><input type="checkbox" id="ck-${b.k}" data-k="${b.k}"${on?' checked':''} aria-label="${esc(b.t)}，做完勾选"><span>${n+1}</span></label><div><button type="button" class="bhead" data-k="${b.k}" aria-expanded="${op}"><span class="bt">${esc(b.t)}</span>${b.tag?`<span class="tag">${b.tag}</span>`:''}<span class="bm">${mins(b.n)}</span><span class="chev"></span></button><p class="mat">${esc(b.mat)}</p>${more}</div></li>`}).join('');
   paintTimer();
 }
@@ -510,6 +579,7 @@ function weekText(){
   const done=rows.filter(o=>o.x.done).length;
   const al=rows.filter(o=>o.r[2]&&o.r[2]!=='retest'&&o.x.done),hit=al.filter(o=>o.x.ok==='对'&&+o.x.min>0&&+o.x.min<=12).length,ow=owed();
   if(al.length)lines.push(`算法过关：${al.length} 题里 ${hit} 题思路对且不超过 12 分钟，过关线是三分之二，${hit*3>=al.length*2?'已过':'未过'}`);
+  if(cards().length)lines.push(`复习卡片：共 ${cards().length} 张，今天到期 ${dueCards().length} 张`);
   if(ow.length)lines.push('待补：'+ow.map(o=>`第 ${o.i+1} 天${o.b?'的'+o.b.s:'整天'}`).join('、'));
   return`本周训练记录（${rows.length} 天，完成 ${done} 天，完成率 ${Math.round(done/rows.length*100)}%）\n`+lines.join('\n');
 }
@@ -517,7 +587,7 @@ function renderAll(){
   const c=cur();
   $('#all').innerHTML='<tr><th>天</th><th>参考日期</th><th>算法题</th><th class="hide">表达</th><th>状态</th></tr>'+D.map((r,i)=>{const x=S.days[id(i)]||{};return`<tr class="${i===c?'cur':''}"><td><button type="button" data-i="${i}">第 ${i+1} 天</button></td><td class="num">${r[0]} ${r[1]}</td><td>${!r[2]?'复盘日':r[2]==='retest'?'阶段重测':esc(r[2])}</td><td class="hide">${esc(r[5]||'')}</td><td>${x.done?(x.mode==='min'?'完成（最低版）':'完成'):x.skip?'跳过':i===c?'该做这一天':''}</td></tr>`}).join('');
 }
-function render(){renderTop();renderNotes();renderDay();renderRec();renderAll();$('#week').textContent=weekText()}
+function render(){renderCards();renderTop();renderNotes();renderDay();renderRec();renderAll();$('#week').textContent=weekText()}
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 function setMode(m){S.mode=m;saveLocal();openK=null;render()}
@@ -532,6 +602,13 @@ $('#tlwrap').onclick=e=>{const b=e.target.closest('button[data-k]');if(b){openK=
 $('#blocks').onclick=e=>{
   const h=e.target.closest('.bhead');
   if(h){openK=openK===h.dataset.k?'':h.dataset.k;renderDay();const n=$('#blocks .bhead[data-k="'+h.dataset.k+'"]');if(n)n.focus();return}
+  const act=e.target.closest('[data-act]');
+  if(act){
+    if(act.dataset.act==='rev'){if(dueCards().length)showReview(true);return}
+    const q=$('#cq').value.trim(),a=$('#ca').value.trim();
+    if(!q){toast('先写正面的问题');$('#cq').focus();return}
+    addCard(q,a,shown());$('#cq').value='';$('#ca').value='';$('#cinfo').textContent=cardInfo();toast('卡片已存，明天第一次复习');return;
+  }
   const box=e.target.closest('#timer');if(!box)return;
   if(e.target.id==='tgo'){
     if(!T||T.key!==box.dataset.key||tleft(T)===0)T={key:box.dataset.key,label:box.dataset.label,total:+box.dataset.total,left:+box.dataset.total,running:false,i:shown()};
@@ -546,6 +623,15 @@ $('#blocks').onchange=e=>{
   renderDay();const h=$('#hint');if(h&&!x.skip){const bs=blocks(i);h.textContent=`已勾选 ${bs.filter(b=>x.blocks[b.k]).length} / ${bs.length} 块${i<N-1?'，完成后进入第 '+(i+2)+' 天':''}`}
   const n=$('#ck-'+k);if(n)n.focus();
 };
+$('#crev').onclick=()=>showReview(true);$('#call').onclick=showAll;$('#dlg-x').onclick=closeDlg;
+$('#dlg').addEventListener('cancel',e=>{e.preventDefault();closeDlg()});
+$('#dlg-b').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d==='close')closeDlg();
+  else if(b.dataset.d==='show'){$('#rv-a').hidden=false;$('#rv-s').hidden=true;const f=$('#rv-a button[data-g="1"]');if(f)f.focus()}
+  else if(b.dataset.g){const c=cards().find(k=>k.id===RQ[0]);if(c)rate(c,+b.dataset.g);RQ.shift();showReview(false)}
+  else if(b.dataset.del){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再点一次删除';return}S.cards=cards().filter(c=>c.id!==b.dataset.del);saveLocal();showAll()}
+};
 $('#pill').onclick=()=>{if(!T)return;const k=T.key.split(':')[1];view=T.i===cur()?null:T.i;openK=k;render();const n=$('#blk-'+k);if(n)n.scrollIntoView({block:'center',behavior:'smooth'})};
 async function copyText(t){try{await navigator.clipboard.writeText(t);return}catch(e){}
   const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();if(!ok)throw new Error('copy')}
@@ -559,7 +645,7 @@ function push(i){if(!db)return;setSync('saving');chain[i]=(chain[i]||Promise.res
 window.addEventListener('pagehide',()=>{Object.keys(pend).forEach(i=>{clearTimeout(pend[i]);delete pend[i];push(+i)})});
 $('#exp').onclick=async()=>{const b=$('#exp'),t=JSON.stringify(S);try{await copyText(t);b.textContent='已复制到剪贴板'}catch(e){$('#impbox').hidden=false;$('#imptext').value=t;$('#imptext').select();b.textContent='请手动复制下方文字'}setTimeout(()=>b.textContent='导出记录',2400)};
 $('#imp').onclick=()=>{$('#impbox').hidden=!$('#impbox').hidden;if(!$('#impbox').hidden)$('#imptext').focus()};
-$('#impgo').onclick=()=>{try{const v=JSON.parse($('#imptext').value);if(!v||!v.days||typeof v.days!=='object')throw 0;const ds={};Object.keys(v.days).forEach(k=>{const d=v.days[k];if(/^d\d\d$/.test(k)&&d&&typeof d==='object'&&!Array.isArray(d))ds[k]=d});S={mode:v.mode==='min'?'min':'std',days:ds,diagAck:!!v.diagAck};T=null;saveLocal();view=null;openK=null;$('#impbox').hidden=true;$('#imptext').value='';render();toast('记录已导入')}catch(e){toast('这段文字不是导出的记录，请重新复制')}};
+$('#impgo').onclick=()=>{try{const v=JSON.parse($('#imptext').value);if(!v||!v.days||typeof v.days!=='object')throw 0;const ds={};Object.keys(v.days).forEach(k=>{const d=v.days[k];if(/^d\d\d$/.test(k)&&d&&typeof d==='object'&&!Array.isArray(d))ds[k]=d});S={mode:v.mode==='min'?'min':'std',days:ds,diagAck:!!v.diagAck,cards:Array.isArray(v.cards)?v.cards.filter(c=>c&&typeof c.q==='string'&&typeof c.due==='string'):[]};T=null;saveLocal();view=null;openK=null;$('#impbox').hidden=true;$('#imptext').value='';render();toast('记录已导入')}catch(e){toast('这段文字不是导出的记录，请重新复制')}};
 render();
 (async()=>{
   try{
