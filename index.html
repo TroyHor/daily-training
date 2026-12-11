@@ -215,6 +215,11 @@ tr.cur td{background:color-mix(in srgb,var(--mark) 22%,transparent)}
 .guide h3{font-size:16px;line-height:1.6}
 .guide p{font-size:15px;color:var(--mute)}
 
+.owe{display:grid;gap:10px}
+.owe p{font-size:14px;color:var(--mute)}
+.owe ul{display:grid;gap:4px}
+.owe li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:0 4px;font-size:15px}
+.owe li .btn{justify-self:start;grid-column:1/-1}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9;max-width:calc(100vw - 32px);text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -276,7 +281,7 @@ tr.cur td{background:color-mix(in srgb,var(--mark) 22%,transparent)}
       <div class="stats" id="stats"></div>
       <div class="map" id="map"></div>
       <div class="legend">
-        <span><i class="l-cur"></i>该做的一天</span><span><i class="l-done"></i>标准版完成</span><span><i class="l-min"></i>最低版完成</span><span><i class="l-skip"></i>跳过</span><span><i class="l-sun"></i>周日复盘</span>
+        <span><i class="l-cur"></i>该做的一天</span><span><i class="l-done"></i>标准版完成</span><span><i class="l-min"></i>最低版完成</span><span><i class="l-skip"></i>跳过待补</span><span><i class="l-sun"></i>复盘日</span>
       </div>
     </section>
     <section class="panel week">
@@ -302,10 +307,10 @@ tr.cur td{background:color-mix(in srgb,var(--mark) 22%,transparent)}
   <section class="guide">
     <h2>怎么用</h2>
     <ol>
-      <li><h3>打开就做</h3><p>页面自动停在第一天没完成的训练。按顺序做，不按日期。每一块点开看做法，打开材料，做完勾上。</p></li>
-      <li><h3>状态差选最低版</h3><p>最低版只做算法题前两步和 10 分钟表达，做完也算完成。节假日、加班、出差都用最低版。</p></li>
+      <li><h3>打开就做</h3><p>页面停在第一天没完成的训练。按顺序做，不按日期，原计划日期过了也不作废。每一块点开看做法，打开材料，做完勾上。</p></li>
+      <li><h3>状态差选最低版</h3><p>最低版只做算法题前两步和 10 分钟表达，做完也算完成。当天没读的阅读和 AI 实战是后面的前置，会进入待补，复盘日优先补上。</p></li>
       <li><h3>填记录再完成</h3><p>在完成记录里填算法思路对不对、用时、字数、先想后问次数，点完成后进入下一天。</p></li>
-      <li><h3>不连续漏两天</h3><p>超过一天没练，页面会提醒。不要补做，直接从下一天继续，当天做最低版把链条接上。</p></li>
+      <li><h3>漏练只顺延，不丢内容</h3><p>哪天没练，回来还是接着做没完成的那一天，后面整体顺延，不用一天做两天的量。超过一天没练页面会提醒，当天用最低版把链条接上。</p></li>
       <li><h3>周日发给教练</h3><p>周日是复盘日。写完复盘，点复制本周记录，粘贴到对话里发出去。</p></li>
       <li><h3>前三题是诊断</h3><p>前三道算法题都能在 12 分钟内写出 O(n) 思路，就告诉教练，后面整体调难。</p></li>
     </ol>
@@ -373,12 +378,12 @@ const shown=()=>view??cur();
 const hasData=x=>!!x&&(x.done||x.skip||x.ok||x.min||x.words||x.ask||x.note||Object.values(x.blocks||{}).some(Boolean));
 
 function blocks(i,m){
-  const r=D[i],x0=S.days[id(i)],min=(m||(fin(x0)?x0.mode:S.mode))==='min';
+  const r=D[i],x0=S.days[id(i)],min=(m||(x0&&x0.done?x0.mode:S.mode))==='min';
   if(r[2]==='retest')return[{k:'t',s:'重测',t:'重测',n:45,mat:'5 道检测题（教练提前准备）、中英文各限时写 10 分钟、找出埋好问题的 AI 代码',steps:['按训练计划里的指标表逐项重测','把结果填进计划文档的「1 月 10 日」一列','写一段阶段一复盘，连同本周记录发给教练']}];
   if(!r[2])return[
     {k:'s',s:'复盘',t:'本周复盘',n:15,mat:'写本周复盘，填在下面的完成记录里',steps:['本周完成了哪些块，完成率多少','哪一次忍住没问 AI，哪一次没忍住，为什么','下周要调整什么（锚点时间、版本、难度）','点「复制本周记录」，连同复盘发给教练']},
     {k:'p',s:'批改',t:'挑一段文字发给教练批改',n:5,mat:'从本周写的段落里挑最不满意的一段',steps:['先按写作自检清单自己过一遍','再发给教练，教练用问题表回复']},
-    {k:'b',s:'补做',t:'补做（可选）',n:0,opt:1,mat:'本周因为最低版没做完的题，可以在这里补',steps:['只补算法思路，不补阅读']}];
+    {k:'b',s:'补做',t:'补做',n:0,opt:1,mat:'先补「待补」里列出的内容，它们是后面训练的前置',steps:['先补待补清单里的阅读、AI 实战和跳过的整天','有余力再补最低版那几天算法题的后两步']}];
   const algo={k:'a',s:'算法',t:'算法一题',n:min?15:20,mat:r[2],url:LC+r[3]+'/',go:'打开题目',steps:min?['读题 2 分钟，不看题解','限时 12 分钟写：思路、时间和空间复杂度、两个边界情况']:['读题 2 分钟，不看题解','限时 12 分钟写：思路、时间和空间复杂度、两个边界情况、一组测试数据','对照力扣题解，写一句「我差在哪一步」','让 AI 生成代码，按评审清单逐行检查，看不懂的行做成 Anki 卡片'],tag:i<4&&i!==2?'诊断题':''};
   const oral=r[4]==='oral';
   const lang=r[4]==='en'?'英文':oral?'口头':'中文';
@@ -388,7 +393,7 @@ function blocks(i,m){
   if(r[6]==='read')out.push({k:'r',s:'阅读',t:'阅读',n:15,mat:r[7],url:r[8],go:'打开材料',steps:['读指定部分，不超过 10 分钟','合上后写三行：作者主张什么、最有力的证据、你不同意或没看懂的一点','英文材料摘 2 个好用的表达进 Anki']});
   if(r[6]==='review')out.push({k:'r',s:'评审',t:'代码评审',n:15,mat:r[7],steps:['让 AI 生成指定代码','逐项写一句结论：正确性（用你的测试数据跑）、边界、复杂度、可读性','合上代码，用三句话复述它的思路']});
   out.push({k:'m',s:'回忆',t:'睡前回忆',n:10,mat:'不看记录，写下今天学到的 3 件事',steps:['不看任何记录写下今天学到的 3 件事','没想起来的做成 Anki 卡片，每天新卡不超过 5 张','复习 Anki 当天到期的卡片']});
-  if(r[9])out.push({k:'x',s:'AI 实战',t:'周六 AI 协作实战 · 第 '+r[9]+' 周',n:30,mat:AIW[r[9]],url:AIURL[r[9]],go:'打开文档',steps:['先写需求和验收标准，再让 AI 实现','用你的验收用例逐条测试，按评审清单检查','记下 AI 做错或理解偏的地方']});
+  if(r[9])out.push({k:'x',s:'AI 实战',t:'AI 协作实战 · 第 '+r[9]+' 周',n:30,mat:AIW[r[9]],url:AIURL[r[9]],go:'打开文档',steps:['先写需求和验收标准，再让 AI 实现','用你的验收用例逐条测试，按评审清单检查','记下 AI 做错或理解偏的地方']});
   return out;
 }
 const mins=n=>n?n+' 分钟':'不限时';
@@ -428,10 +433,17 @@ function renderTop(){
     const cls=[!r[2]?'sun':'',x.done?(x.mode==='min'?'min':'done'):x.skip?'skip':i===c?'cur':'',i===v?'view':''].filter(Boolean).join(' ');
     const st=x.done?(x.mode==='min'?'最低版完成':'已完成'):x.skip?'已跳过':i===c?'该做这一天':'未开始';
     return `<button type="button" class="${cls}" data-i="${i}"${i===0?` style="grid-column-start:${WD.indexOf(r[1])+1}"`:''} title="第 ${i+1} 天 · ${r[0]} ${r[1]} · ${st}" aria-label="第 ${i+1} 天，${r[1]}，${st}"${i===v?' aria-current="true"':''}>${i+1}</button>`}).join('');
-  const sum=m=>blocks(v,m).reduce((a,b)=>a+b.n,0),ts=sum('std'),tm=sum('min'),xv=S.days[id(v)],eff=fin(xv)?(xv.mode==='min'?'min':'std'):S.mode;
+  const sum=m=>blocks(v,m).reduce((a,b)=>a+b.n,0),ts=sum('std'),tm=sum('min'),xv=S.days[id(v)],eff=xv&&xv.done?(xv.mode==='min'?'min':'std'):S.mode;
   $('#m-std span').textContent=ts+' 分钟';$('#m-min span').textContent=tm+' 分钟';
   $('.seg').hidden=ts===tm;
-  [['#m-std','std'],['#m-min','min']].forEach(([q,m])=>{$(q).setAttribute('aria-pressed',eff===m);$(q).disabled=fin(xv)});
+  [['#m-std','std'],['#m-min','min']].forEach(([q,m])=>{$(q).setAttribute('aria-pressed',eff===m);$(q).disabled=!!(xv&&xv.done)});
+}
+function owed(){
+  const out=[];
+  D.forEach((r,i)=>{const x=S.days[id(i)];if(!fin(x)||!r[2]||r[2]==='retest')return;
+    if(x.skip){out.push({i});return}
+    if(x.mode==='min')blocks(i,'std').forEach(b=>{if(((b.k==='r'&&r[6]==='read')||b.k==='x')&&!(x.blocks||{})[b.k])out.push({i,b})})});
+  return out;
 }
 function renderNotes(){
   const i=shown(),c=cur(),out=[];
@@ -439,19 +451,28 @@ function renderNotes(){
   const dates=Object.values(S.days).filter(x=>x.done&&x.at).map(x=>x.at).sort(),allDone=D.every((_,k)=>fin(S.days[id(k)]));
   let msg='',act='';
   if(allDone)out.push(`<div class="note info"><span>${N} 天全部走完了。把重测结果和本周记录发给教练。</span></div>`);
-  if(!allDone&&dates.length){const gap=dayDiff(dates[dates.length-1],today());if(gap>=2){msg=`已经 ${gap} 天没练了。不要补，今天直接做这一天，用最低版把链条接上。`;if(S.mode!=='min')act='<button class="btn" id="tomin" type="button">切到最低版</button>'}}
+  if(!allDone&&dates.length){const gap=dayDiff(dates[dates.length-1],today());if(gap>=2){msg=`已经 ${gap} 天没练了。内容不会被跳过，接着做这一天就行，不用赶进度；状态差就用最低版把链条接上。`;if(S.mode!=='min')act='<button class="btn" id="tomin" type="button">切到最低版</button>'}}
   const last7=D.map((_,k)=>S.days[id(k)]).filter(fin).slice(-7);
   if(!allDone&&!msg&&last7.length>=7&&last7.filter(x=>x.done).length/7<.6)msg='最近 7 天完成率低于 60%。按规则，下周默认用最低版。';
   if(msg)out.push(`<div class="note warn" role="alert"><span>${esc(msg)}</span>${act}</div>`);
+  const dg=[0,1,3].map(k=>S.days[id(k)]);
+  if(!S.diagAck&&dg.every(x=>x&&x.done)){
+    const full=dg.every(x=>x.ok&&+x.min>0),pass=dg.every(x=>x.ok==='对'&&+x.min>0&&+x.min<=12);
+    out.push(`<div class="note info"><span>${!full?'三道诊断题做完了，但记录没填全。回到第 1、2、4 天补上算法思路和用时，才能判断后面要不要调难。':pass?'三道诊断题都在 12 分钟内想对了。把这个结果告诉教练，后面的题会整体调难。':'诊断结果：三道题没有全部在 12 分钟内想对，后面按原难度继续，不用调整。'}</span>${full?'<button class="btn" id="dgok" type="button">知道了</button>':''}</div>`);
+  }
+  const ow=owed();
+  if(ow.length)out.push(`<div class="panel owe"><h2>待补 ${ow.length} 项</h2><p>这些是后面训练的前置内容。平时有空或者复盘日补上，补完勾掉。</p><ul>`+ow.map(o=>o.b?`<li><label class="ck"><input type="checkbox" id="owe-${o.i}-${o.b.k}" data-owe="${o.i}:${o.b.k}" aria-label="第 ${o.i+1} 天的${esc(o.b.s)}，补完勾选"><span></span></label><span>第 ${o.i+1} 天的${esc(o.b.s)}：${o.b.url?`<a href="${esc(o.b.url)}" target="_blank" rel="noopener">${esc(o.b.mat.length>40?o.b.t:o.b.mat)} ↗</a>`:esc(o.b.mat.length>40?o.b.t:o.b.mat)}${o.b.mat.length>40?` <button class="btn quiet" type="button" data-i="${o.i}">查看</button>`:''}</span></li>`:`<li><button class="btn" type="button" data-i="${o.i}">第 ${o.i+1} 天整天：${esc(D[o.i][2])}</button></li>`).join('')+'</ul></div>');
   $('#notes').innerHTML=out.join('');
+  if($('#dgok'))$('#dgok').onclick=()=>{S.diagAck=true;saveLocal();renderNotes()};
   if($('#back'))$('#back').onclick=()=>{view=null;openK=null;render()};
   if($('#tomin'))$('#tomin').onclick=()=>setMode('min');
 }
 function renderDay(){
   const i=shown(),r=D[i],x=rec(i),bs=blocks(i);
-  $('#eyebrow').textContent=`参考日期 ${r[0]} ${r[1]}`;
+  const md=r[0].split('/').map(Number),late=dayDiff((md[0]===12?2026:2027)+'-'+String(md[0]).padStart(2,'0')+'-'+String(md[1]).padStart(2,'0'),today());
+  $('#eyebrow').textContent=`原计划 ${r[0]} ${r[1]}`+(!fin(x)&&i===cur()&&late>0?` · 已顺延 ${late} 天，内容照常`:'');
   $('#title').innerHTML=`第 <em class="num">${i+1}</em> 天`;
-  const kind=r[2]==='retest'?'阶段重测':!r[2]?'周日复盘日':r[2];
+  const kind=r[2]==='retest'?'阶段重测':!r[2]?'复盘日':r[2];
   $('#lead').innerHTML=(x.done?`<span class="tag">已完成${x.mode==='min'?' · 最低版':''}</span> `:x.skip?'<span class="tag plain">已跳过</span> ':'')+esc(kind);
   if(openK===null||(openK!==''&&!bs.some(b=>b.k===openK)))openK=(bs.find(b=>!x.blocks[b.k]&&!b.opt)||{k:''}).k;
   const total=bs.reduce((a,b)=>a+b.n,0),got=bs.reduce((a,b)=>a+(x.blocks[b.k]?b.n:0),0),nd=bs.filter(b=>x.blocks[b.k]).length;
@@ -470,13 +491,14 @@ function renderRec(){
   else h+=`<div class="f wide"><span class="lab" id="l-ok">算法思路</span><div class="chips" role="group" aria-labelledby="l-ok">${['对','部分对','没想出'].map(v=>`<button type="button" data-ok="${v}" aria-pressed="${x.ok===v}">${v}</button>`).join('')}</div></div>
   <div class="fields"><div class="f"><label for="f-min">算法用时（分钟）</label><input id="f-min" type="number" inputmode="numeric" min="0" value="${esc(x.min)}"></div><div class="f"><label for="f-words">表达字数或词数</label><input id="f-words" type="number" inputmode="numeric" min="0" value="${esc(x.words)}"></div><div class="f"><label for="f-ask">先想后问次数</label><input id="f-ask" type="number" inputmode="numeric" min="0" value="${esc(x.ask)}"></div></div>
   <div class="f wide"><label for="f-note">一句备注</label><textarea id="f-note" rows="3" placeholder="卡在哪、学到什么">${esc(x.note)}</textarea></div>`;
-  if(fin(x))h+=`<div class="fin"><p class="stamp">${x.done?'完成于 '+esc(x.at)+(x.mode==='min'?'（最低版）':'（标准版）'):'已于 '+esc(x.at)+' 跳过'}</p><button class="btn quiet" id="undo" type="button">撤销${x.done?'完成':'跳过'}</button></div>`;
-  else h+=`<div class="fin"><button class="btn pri big" id="done" type="button">完成第 ${i+1} 天</button><p class="stamp" id="hint">已勾选 ${nd} / ${nb} 块${i<N-1?'，完成后进入第 '+(i+2)+' 天':''}</p><button class="btn quiet" id="skip" type="button">这一天做不了，跳过</button></div>`;
+  if(x.done)h+=`<div class="fin"><p class="stamp">完成于 ${esc(x.at)}${x.mode==='min'?'（最低版）':'（标准版）'}</p><button class="btn quiet" id="undo" type="button">撤销完成</button></div>`;
+  else if(x.skip)h+=`<div class="fin"><button class="btn pri big" id="done" type="button">补做完成第 ${i+1} 天</button><p class="stamp" id="hint">已于 ${esc(x.at)} 跳过，补做后从待补里移除</p></div>`;
+  else h+=`<div class="fin"><button class="btn pri big" id="done" type="button">完成第 ${i+1} 天</button><p class="stamp" id="hint">已勾选 ${nd} / ${nb} 块${i<N-1?'，完成后进入第 '+(i+2)+' 天':''}</p><button class="btn quiet" id="skip" type="button">这一天现在做不了，先跳过，之后补</button></div>`;
   $('#rec').innerHTML=h;
   const bind=(sel,f)=>{const el=$(sel);if(el)el.oninput=()=>{if(el.type==='number'&&+el.value<0)el.value='';x[f]=el.value;touch(i);$('#week').textContent=weekText()}};
   bind('#f-min','min');bind('#f-words','words');bind('#f-ask','ask');bind('#f-note','note');
   $('#rec').querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{x.ok=x.ok===b.dataset.ok?'':b.dataset.ok;$('#rec').querySelectorAll('[data-ok]').forEach(o=>o.setAttribute('aria-pressed',x.ok===o.dataset.ok));touch(i);$('#week').textContent=weekText()});
-  const close=k=>{x[k]=true;x.at=today();x.mode=S.mode;touch(i,true);if(T&&T.key.startsWith(id(i)+':'))T=null;view=null;openK=null;render();toast(k==='done'?`第 ${i+1} 天完成${cur()!==i?'，下一天是第 '+(cur()+1)+' 天':''}`:`已跳过第 ${i+1} 天`);window.scrollTo({top:0,behavior:'smooth'})};
+  const close=k=>{x.done=k==='done';x.skip=k==='skip';x.at=today();x.mode=S.mode;touch(i,true);if(T&&T.key.startsWith(id(i)+':'))T=null;view=null;openK=null;render();toast(k==='done'?`第 ${i+1} 天完成${cur()!==i?'，接下来是第 '+(cur()+1)+' 天':''}`:`第 ${i+1} 天已放进待补`);window.scrollTo({top:0,behavior:'smooth'})};
   if($('#done'))$('#done').onclick=e=>{const b=e.currentTarget,left=blocks(i).filter(q=>!x.blocks[q.k]&&!q.opt).length;if(left&&!b.dataset.sure){b.dataset.sure=1;b.textContent=`还有 ${left} 块没勾，再点一次确认完成`;return}close('done')};
   if($('#skip'))$('#skip').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再点一次确认跳过';return}close('skip')};
   if($('#undo'))$('#undo').onclick=()=>{x.done=false;x.skip=false;touch(i,true);view=i;render()};
@@ -486,6 +508,9 @@ function weekText(){
   if(!rows.length)return'还没有完成记录。完成第一天后这里会出现本周汇总。';
   const lines=rows.map(({r,i,x})=>{const n=Object.values(x.blocks||{}).filter(Boolean).length;if(!r[2])return`第 ${i+1} 天（${r[0]} 周日复盘）：${x.note||'未写复盘'}`;if(r[2]==='retest')return`第 ${i+1} 天 重测：${x.note||''}`;return`第 ${i+1} 天（${r[0]}）${x.skip?'跳过':(x.mode==='min'?'最低版':'标准版')}，完成 ${n} 块；${r[2]}：${x.ok||'未填'}${x.min?'，'+x.min+' 分钟':''}；表达 ${x.words||'?'}；先想后问 ${x.ask||0} 次${x.note?'；'+x.note:''}`});
   const done=rows.filter(o=>o.x.done).length;
+  const al=rows.filter(o=>o.r[2]&&o.r[2]!=='retest'&&o.x.done),hit=al.filter(o=>o.x.ok==='对'&&+o.x.min>0&&+o.x.min<=12).length,ow=owed();
+  if(al.length)lines.push(`算法过关：${al.length} 题里 ${hit} 题思路对且不超过 12 分钟，过关线是三分之二，${hit*3>=al.length*2?'已过':'未过'}`);
+  if(ow.length)lines.push('待补：'+ow.map(o=>`第 ${o.i+1} 天${o.b?'的'+o.b.s:'整天'}`).join('、'));
   return`本周训练记录（${rows.length} 天，完成 ${done} 天，完成率 ${Math.round(done/rows.length*100)}%）\n`+lines.join('\n');
 }
 function renderAll(){
@@ -500,6 +525,8 @@ function setMode(m){S.mode=m;saveLocal();openK=null;render()}
 /* 交互 */
 const pick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;view=i===cur()?null:i;openK=null;render();if(e.currentTarget.id==='all')window.scrollTo({top:0,behavior:'smooth'})};
 $('#map').onclick=pick;$('#all').onclick=pick;
+$('#notes').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const i=+b.dataset.i;view=i===cur()?null:i;openK=null;render();window.scrollTo({top:0,behavior:'smooth'})});
+$('#notes').addEventListener('change',e=>{const el=e.target;if(!el.dataset.owe)return;const [i,k]=el.dataset.owe.split(':');rec(+i).blocks[k]=el.checked;touch(+i);render();toast('已补上，从待补里移除')});
 $('#m-std').onclick=()=>setMode('std');$('#m-min').onclick=()=>setMode('min');
 $('#tlwrap').onclick=e=>{const b=e.target.closest('button[data-k]');if(b){openK=b.dataset.k;renderDay()}};
 $('#blocks').onclick=e=>{
@@ -516,7 +543,7 @@ $('#blocks').onchange=e=>{
   const el=e.target;if(el.type!=='checkbox')return;
   const i=shown(),x=rec(i),k=el.dataset.k;x.blocks[k]=el.checked;touch(i);
   if(el.checked){if(T&&T.key===tkey(i,k))T=null;const nx=blocks(i).find(b=>!x.blocks[b.k]&&!b.opt);if(k===openK||openK==='')openK=nx?nx.k:'';if(!nx&&!fin(x))toast('这一天的块都勾完了，填好记录就可以完成')}
-  renderDay();const h=$('#hint');if(h){const bs=blocks(i);h.textContent=`已勾选 ${bs.filter(b=>x.blocks[b.k]).length} / ${bs.length} 块${i<N-1?'，完成后进入第 '+(i+2)+' 天':''}`}
+  renderDay();const h=$('#hint');if(h&&!x.skip){const bs=blocks(i);h.textContent=`已勾选 ${bs.filter(b=>x.blocks[b.k]).length} / ${bs.length} 块${i<N-1?'，完成后进入第 '+(i+2)+' 天':''}`}
   const n=$('#ck-'+k);if(n)n.focus();
 };
 $('#pill').onclick=()=>{if(!T)return;const k=T.key.split(':')[1];view=T.i===cur()?null:T.i;openK=k;render();const n=$('#blk-'+k);if(n)n.scrollIntoView({block:'center',behavior:'smooth'})};
@@ -532,7 +559,7 @@ function push(i){if(!db)return;setSync('saving');chain[i]=(chain[i]||Promise.res
 window.addEventListener('pagehide',()=>{Object.keys(pend).forEach(i=>{clearTimeout(pend[i]);delete pend[i];push(+i)})});
 $('#exp').onclick=async()=>{const b=$('#exp'),t=JSON.stringify(S);try{await copyText(t);b.textContent='已复制到剪贴板'}catch(e){$('#impbox').hidden=false;$('#imptext').value=t;$('#imptext').select();b.textContent='请手动复制下方文字'}setTimeout(()=>b.textContent='导出记录',2400)};
 $('#imp').onclick=()=>{$('#impbox').hidden=!$('#impbox').hidden;if(!$('#impbox').hidden)$('#imptext').focus()};
-$('#impgo').onclick=()=>{try{const v=JSON.parse($('#imptext').value);if(!v||!v.days||typeof v.days!=='object')throw 0;const ds={};Object.keys(v.days).forEach(k=>{const d=v.days[k];if(/^d\d\d$/.test(k)&&d&&typeof d==='object'&&!Array.isArray(d))ds[k]=d});S={mode:v.mode==='min'?'min':'std',days:ds};T=null;saveLocal();view=null;openK=null;$('#impbox').hidden=true;$('#imptext').value='';render();toast('记录已导入')}catch(e){toast('这段文字不是导出的记录，请重新复制')}};
+$('#impgo').onclick=()=>{try{const v=JSON.parse($('#imptext').value);if(!v||!v.days||typeof v.days!=='object')throw 0;const ds={};Object.keys(v.days).forEach(k=>{const d=v.days[k];if(/^d\d\d$/.test(k)&&d&&typeof d==='object'&&!Array.isArray(d))ds[k]=d});S={mode:v.mode==='min'?'min':'std',days:ds,diagAck:!!v.diagAck};T=null;saveLocal();view=null;openK=null;$('#impbox').hidden=true;$('#imptext').value='';render();toast('记录已导入')}catch(e){toast('这段文字不是导出的记录，请重新复制')}};
 render();
 (async()=>{
   try{
