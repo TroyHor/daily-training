@@ -327,7 +327,7 @@ dialog::backdrop{background:rgba(10,14,12,.55)}
     </section>
     <section class="panel week" id="move">
       <h2>换设备时搬记录</h2>
-      <p>记录保存在这个浏览器里。换手机或电脑时，在旧设备导出，到新设备粘贴导入。</p>
+      <p>训练记录、复习卡片和阅读批注都保存在这个浏览器里。换手机或电脑时，在旧设备导出，到新设备粘贴导入。</p>
       <div class="acts"><button class="btn" id="exp" type="button">导出记录</button><button class="btn" id="imp" type="button">导入记录</button></div>
       <div class="f" id="impbox" hidden style="margin-top:12px"><label for="imptext">把导出的文字粘贴到这里</label><textarea id="imptext" rows="4"></textarea><button class="btn pri" id="impgo" type="button">用它替换本机记录</button></div>
     </section>
@@ -347,6 +347,7 @@ dialog::backdrop{background:rgba(10,14,12,.55)}
       <li><h3>填记录再完成</h3><p>在完成记录里填算法思路对不对、用时、字数、先想后问次数，点完成后进入下一天。</p></li>
       <li><h3>漏练只顺延，不丢内容</h3><p>哪天没练，回来还是接着做没完成的那一天，后面整体顺延，不用一天做两天的量。超过一天没练页面会提醒，当天用最低版把链条接上。</p></li>
       <li><h3>周日发给教练</h3><p>周日是复盘日。写完复盘，点复制本周记录，粘贴到对话里发出去。</p></li>
+      <li><h3>阅读可以在站内读</h3><p>阅读那一块有「在站内读」。读的时候选中任何一段就能向 AI 提问，问完存成这一段的批注，后面的回答会引用前面的批注。第一次用要在阅读页的设置里填一次 API key。</p></li>
       <li><h3>卡片在站内复习</h3><p>看不懂的代码行、想不起来的知识点、好用的英文表达，在对应的块里存成卡片。到期后在睡前回忆那一块或左侧的复习卡片里复习，不需要另装软件。</p></li>
       <li><h3>前三题是诊断</h3><p>前三道算法题都能在 12 分钟内写出 O(n) 思路，就告诉教练，后面整体调难。</p></li>
     </ol>
@@ -414,6 +415,7 @@ const cur=()=>{const i=D.findIndex((_,k)=>!fin(S.days[id(k)]));return i<0?N-1:i}
 const shown=()=>view??cur();
 const hasData=x=>!!x&&(x.done||x.skip||x.ok||x.min||x.words||x.ask||x.note||Object.values(x.blocks||{}).some(Boolean));
 
+const RID=u=>{const m=/hello-algo\.com\/(chapter_\w+)\//.exec(u||'');return m?'hello-'+m[1]:({'https://paulgraham.com/useful.html':'pg-useful','https://paulgraham.com/simply.html':'pg-simply',[BEA]:'bea',[CH]:'genai-platform','https://github.com/donnemartin/system-design-primer':'sdp'})[u]||''};
 const PLAN='https://claude.ai/artifact/3Y1vsM1jVSqHVF2juErL3T';
 const TOOLS={
   review:{t:'代码评审清单',items:[['正确性','拿你自己写的那组测试数据，在脑子里或实际跑一遍，结果对不对'],['边界','空输入、只有一个元素、有重复、极大值，这些情况代码怎么处理'],['复杂度','时间和空间各是多少，和你自己的思路比是更好还是更差'],['可读性','变量名能不能看懂，有没有可以删掉的行'],['看不懂的行','逐行过一遍，任何说不清作用的一行都存成复习卡片']]},
@@ -437,7 +439,7 @@ function blocks(i,m){
     tools:oral||min?[]:['write']};
   if(min)return[algo,expr];
   const out=[algo,expr];
-  if(r[6]==='read')out.push({k:'r',s:'阅读',t:'阅读',n:15,mat:r[7],url:r[8],go:'打开材料',steps:['读指定部分，不超过 10 分钟，读不完也停','合上材料写三行：作者主张什么、最有力的证据、你不同意或没看懂的一点','英文材料摘 2 个好用的表达，存成复习卡片'],ok:['合上材料后写出了三行','英文材料存了 2 张表达卡片，中文材料不用'],card:1});
+  if(r[6]==='read')out.push({k:'r',s:'阅读',t:'阅读',n:15,mat:r[7],url:r[8],go:'打开材料',links:RID(r[8])?[['在站内读，随时问 AI','read.html#'+RID(r[8])]]:[],steps:['读指定部分，不超过 10 分钟，读不完也停。可以在站内读，选中任何一段向 AI 提问并存成批注','合上材料写三行：作者主张什么、最有力的证据、你不同意或没看懂的一点','英文材料摘 2 个好用的表达，存成复习卡片'],ok:['合上材料后写出了三行','英文材料存了 2 张表达卡片，中文材料不用'],card:1});
   if(r[6]==='review')out.push({k:'r',s:'评审',t:'代码评审',n:15,mat:r[7],steps:['让 AI 生成指定代码','按下面的评审清单逐项写一句结论','合上代码，用三句话复述它的思路'],ok:['清单五项各有一句结论','不看代码说出了三句话的思路'],tools:['review'],card:1});
   out.push({k:'m',s:'回忆',t:'睡前回忆',n:10,mat:'不看记录，写下今天学到的 3 件事',steps:['不看任何记录，写下今天学到的 3 件事','没想起来的那件存成复习卡片，每天新卡不超过 5 张','复习今天到期的卡片'],ok:['写下了 3 件事，想不满 3 件就写想到的','今天到期的卡片复习完了'],card:1,rev:1});
   if(r[9])out.push({k:'x',s:'AI 实战',t:'AI 协作实战 · 第 '+r[9]+' 周',n:30,mat:AIW[r[9]],url:AIURL[r[9]],go:'打开文档',steps:['先写需求和验收标准，再让 AI 实现','用你的验收用例逐条测试，按评审清单检查','记下 AI 做错或理解偏的地方'],ok:['需求和验收标准写在让 AI 动手之前','每条验收用例都测过','记下了至少一处 AI 的偏差，没有就写没有'],tools:['review']});
@@ -643,9 +645,9 @@ function setSync(s){const el=$('#sync');el.className='sync '+(s==='ok'||s==='sav
 function touch(i,now){rec(i).u=Date.now();saveLocal();if(!db)return;clearTimeout(pend[i]);delete pend[i];if(now)push(i);else pend[i]=setTimeout(()=>{delete pend[i];push(i)},1200)}
 function push(i){if(!db)return;setSync('saving');chain[i]=(chain[i]||Promise.resolve()).then(()=>db.doc('progress/'+id(i)).set(JSON.parse(JSON.stringify(S.days[id(i)])))).then(()=>setSync('ok'),()=>setSync('err'))}
 window.addEventListener('pagehide',()=>{Object.keys(pend).forEach(i=>{clearTimeout(pend[i]);delete pend[i];push(+i)})});
-$('#exp').onclick=async()=>{const b=$('#exp'),t=JSON.stringify(S);try{await copyText(t);b.textContent='已复制到剪贴板'}catch(e){$('#impbox').hidden=false;$('#imptext').value=t;$('#imptext').select();b.textContent='请手动复制下方文字'}setTimeout(()=>b.textContent='导出记录',2400)};
+$('#exp').onclick=async()=>{let rd=null;try{rd=JSON.parse(localStorage.getItem('rebuild-read-v1')||'null')}catch(e){}const b=$('#exp'),t=JSON.stringify(Object.assign({},S,rd?{read:rd}:{}));try{await copyText(t);b.textContent='已复制到剪贴板'}catch(e){$('#impbox').hidden=false;$('#imptext').value=t;$('#imptext').select();b.textContent='请手动复制下方文字'}setTimeout(()=>b.textContent='导出记录',2400)};
 $('#imp').onclick=()=>{$('#impbox').hidden=!$('#impbox').hidden;if(!$('#impbox').hidden)$('#imptext').focus()};
-$('#impgo').onclick=()=>{try{const v=JSON.parse($('#imptext').value);if(!v||!v.days||typeof v.days!=='object')throw 0;const ds={};Object.keys(v.days).forEach(k=>{const d=v.days[k];if(/^d\d\d$/.test(k)&&d&&typeof d==='object'&&!Array.isArray(d))ds[k]=d});S={mode:v.mode==='min'?'min':'std',days:ds,diagAck:!!v.diagAck,cards:Array.isArray(v.cards)?v.cards.filter(c=>c&&typeof c.q==='string'&&typeof c.due==='string'):[]};T=null;saveLocal();view=null;openK=null;$('#impbox').hidden=true;$('#imptext').value='';render();toast('记录已导入')}catch(e){toast('这段文字不是导出的记录，请重新复制')}};
+$('#impgo').onclick=()=>{try{const v=JSON.parse($('#imptext').value);if(!v||!v.days||typeof v.days!=='object')throw 0;const ds={};Object.keys(v.days).forEach(k=>{const d=v.days[k];if(/^d\d\d$/.test(k)&&d&&typeof d==='object'&&!Array.isArray(d))ds[k]=d});S={mode:v.mode==='min'?'min':'std',days:ds,diagAck:!!v.diagAck,cards:Array.isArray(v.cards)?v.cards.filter(c=>c&&typeof c.q==='string'&&typeof c.due==='string'):[]};T=null;saveLocal();if(v.read&&v.read.docs&&Array.isArray(v.read.notes)){try{localStorage.setItem('rebuild-read-v1',JSON.stringify(v.read))}catch(e){}}view=null;openK=null;$('#impbox').hidden=true;$('#imptext').value='';render();toast('记录已导入')}catch(e){toast('这段文字不是导出的记录，请重新复制')}};
 render();
 (async()=>{
   try{
